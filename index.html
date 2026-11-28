@@ -1430,7 +1430,7 @@ td.archcell{max-width:120px}
         <div class="ch-txt">
           <h2>Strategia di acquisizione</h2>
           <div class="ch-sub">Cosa vuoi riprendere, in quale notte, in quante notti.
-            Le ore le conta il motore: sono quelle che l'oggetto concede da qui.</div>
+            Le ore sono quelle che l'oggetto concede da qui.</div>
         </div>
       </div>
       <div class="card-body">
@@ -1447,7 +1447,7 @@ td.archcell{max-width:120px}
           <div class="hero-field">
             <div class="hero-fascia" id="rxFascia" hidden></div>
             <label class="hero-lab" for="rxTarget"
-              data-tip="Scrivi un oggetto e le ore che hai, e ti dico con quale tecnica riprenderlo, quante ore per canale, in che ordine e cosa aspettarti. Se le ore non bastano te lo dico, invece di darti una ripartizione che non sta in piedi. Lascialo vuoto e ti dico cosa conviene riprendere stanotte con questa configurazione.">
+              data-tip="Scrivi un oggetto e le ore che hai: ti dico tecnica, ore per canale e cosa aspettarti. Vuoto: cosa conviene stanotte.">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -1481,18 +1481,18 @@ td.archcell{max-width:120px}
             <div class="hero-cov">
               <div class="hc-k">Copertura del soggetto</div>
               <div class="hc-seg" role="radiogroup" aria-label="Copertura del soggetto">
-                <label data-tip="Il motore considera l'intera estensione del soggetto. Se questa supera il campo del setup, calcola il mosaico e il tempo complessivo che comporta.">
+                <label data-tip="Tutto l'oggetto, a mosaico se non sta nel campo.">
                   <input type="radio" name="rxCov" id="rxCovFull" value="full" checked>
                   <span>Tutto l'oggetto — a mosaico se serve</span></label>
-                <label data-tip="Il soggetto può essere più grande del campo del telescopio. Il motore non presume che tu voglia riprenderlo per intero: l'integrazione è riferita alla porzione che hai inquadrato.">
+                <label data-tip="Le ore valgono per il campo inquadrato.">
                   <input type="radio" name="rxCov" id="rxCovFrame" value="framing">
                   <span>Un riquadro solo</span></label>
               </div>
             </div>
             <label class="f hero-num">In quante notti
               <input type="number" id="rxNights" step="1" min="1" max="60"
-                title="Le notti che vuoi dedicare al progetto. Le ore le conta il motore."></label>
-            <div class="hero-avail" data-tip="Le ore in cui l'oggetto sta sopra la soglia di altezza dentro la notte astronomica, meno l'overhead operativo. Non le decidi tu: le decide il cielo di questo sito in queste notti.">
+                title="Le notti che vuoi dedicare al progetto."></label>
+            <div class="hero-avail" data-tip="Le ore in cui l'oggetto è abbastanza alto, al buio, in queste notti.">
               <div class="ha-k">Tempo disponibile</div>
               <div class="ha-v" id="rxHours">&mdash;</div>
               <div class="ha-n" id="rxNeed">scegli un oggetto</div>
@@ -1572,7 +1572,7 @@ td.archcell{max-width:120px}
             title="Puoi incollare qui &quot;45.95, 10.20&quot; o coordinate in gradi/primi/secondi"></label>
           <label class="f">Longitudine °<input type="number" id="lon" step="0.01"></label>
           <label class="f" data-tip="Scala da 1 (cielo naturale) a 9 (centro città). Serve solo a impostare l'SQM: se lo conosci, scrivilo a mano nel campo accanto.">Cielo (Bortle)<select id="bortle"></select></label>
-          <label class="f" data-tip="Il carattere del sito, non la trasparenza di stanotte: la brillanza allo zenit che il posto ha di solito, in una notte buona e senza Luna. Nel dubbio dichiara il valore più chiaro dell'intervallo, cioè il numero più basso: un cielo dichiarato più scuro del vero prescrive meno ore di quelle che servono, e a casa si torna corti.">SQM zenit<input type="number" id="sqm" step="0.1"></label>
+          <label class="f" data-tip="La brillanza tipica del cielo allo zenit, in una notte buona senza Luna. Nel dubbio, il numero più basso.">SQM zenit<input type="number" id="sqm" step="0.1"></label>
           <label class="f" style="min-width:auto">&nbsp;
             <button class="fn fn-cfg" id="btnSqm" data-tip="Ricalcola l'SQM dalle coordinate con il modello. Serve dopo aver messo un valore a mano, per tornare alla stima.">Ristima</button></label>
           <label class="f">Orizzonte min °<input type="number" id="hor" step="1"></label>
@@ -1619,7 +1619,7 @@ td.archcell{max-width:120px}
         </div>
         <div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
           <button type="button" class="chip fn fn-cfg" id="btnBancoNina"
-            data-tip="Con AIS aperto sul PC dove gira N.I.N.A., chiede al suo plugin Advanced API il profilo attivo: telescopio e focale, camera, montatura, sito e nomi dei filtri. Propone le voci del catalogo e dice perché; applica solo se premi «Usa questo banco».">Leggi il banco da N.I.N.A.</button>
+            data-tip="Legge da N.I.N.A. su questo PC telescopio, camera, montatura, sito e filtri. Applica solo se confermi.">Leggi il banco da N.I.N.A.</button>
           <span class="small muted">con AIS aperto sul PC dove gira N.I.N.A.: telescopio, focale, camera, montatura, sito e filtri del profilo attivo</span>
         </div>
         <div id="postazioneNina"></div>
@@ -1816,7 +1816,8 @@ td.archcell{max-width:120px}
           &copy; 2026 Alessandro Curci, tutti i diritti riservati.
         </p>
 
-        <div class="subhead">Misure fotometriche</div>
+        <!-- le fonti in un riquadro chiuso (28 novembre 2026): chi le vuole le apre -->
+        <details><summary class="subhead" style="cursor:pointer">Misure fotometriche</summary>
         <p class="small muted" style="max-width:74ch">
           Dalla v2.0 alcuni oggetti portano una misura pubblicata invece di un valore dedotto
           dalla loro classe. Ogni valore cita la propria fonte anche nei dati, in
@@ -1878,6 +1879,7 @@ td.archcell{max-width:120px}
             <b>Sharpless 1959</b>, ApJS 4, 257; vdB 152 da <b>van den Bergh 1966</b>, AJ 71, 990; M44 da
             <b>Cantat-Gaudin et al. 2020</b>, A&amp;A 640, A1, coi membri misurati da Gaia.</li>
         </ul>
+        </details>
         <p class="small muted" style="max-width:74ch;margin-top:8px">
           Un ringraziamento al servizio <b>VizieR</b> del CDS di Strasburgo
           (DOI 10.26093/cds/vizier), da cui provengono i dati di Acker e di Kormendy e le posizioni
@@ -4305,18 +4307,18 @@ function binAdvice(cfg,fwhm,chi){
   if(o[0].samp.k==='sottocampionato')
     return {best:1,cls:cur===1?'p-warn':'p-bad',k:cur===1?'bin 1':'torna a bin 1',opts:o,
       txt: cur===1
-        ? `Sei già sottocampionato a bin 1 (${sc(1)} con ${diChi}, ${fmt(fwhm,2)}″). Binnare peggiora e basta: se il vincolo è il tempo, il problema è la focale corta, non il binning.`
-        : `A bin ${cur} sei a ${sc(cur)} con ${diChi}, ${fmt(fwhm,2)}″: stai buttando via risoluzione. Qui sei già sottocampionato a bin 1 (${sc(1)}), quindi binnare non è un compromesso, è solo perdita. E non stai nemmeno guadagnando tempo: il binning non cambia le ore che servono, cambia solo il dettaglio che porti a casa.`};
+        ? `Già a bin 1 (${sc(1)}) il pixel è grosso per ${diChi}, ${fmt(fwhm,2)}″: binnare peggiora.`
+        : `Torna a bin 1 (${sc(1)}): a bin ${cur} perdi risoluzione per ${diChi}, ${fmt(fwhm,2)}″, e le ore non cambiano.`};
   if(cur===best)
     return {best,cls:'p-ok',k:'bin '+best,opts:o,
       txt: best===1
-        ? `Bin 1 è la scelta giusta con ${diChi}: ${sc(1)} è dentro l'intervallo corretto. Bin 2 (${sc(2)}) non ti farebbe finire prima — le ore per arrivare alla stessa profondità sono le stesse — e butterebbe via risoluzione che stanotte il cielo ti sta dando.`
-        : `Bin ${best} ti tiene in campionamento corretto (${sc(best)}): rispetto a bin 1 la stessa luce arriva su ${gain(1,best)} volte meno pixel, quindi file più leggeri da scaricare e da calibrare. Le ore per arrivare alla stessa profondità non cambiano. ${BIN_REVERSIBLE}`};
+        ? `Bin 1 è giusto per ${diChi}, ${fmt(fwhm,2)}″: ${sc(1)} sta nell'intervallo corretto.`
+        : `Bin ${best} va bene per ${diChi}, ${fmt(fwhm,2)}″ (${sc(best)}): stesse ore, file ${gain(1,best)} volte più leggeri.`};
   if(best>cur)
     return {best,cls:'p-warn',k:'valuta bin '+best,opts:o,
-      txt:`A bin ${cur} sei a ${sc(cur)} contro ${diChi}, ${fmt(fwhm,2)}″: stai campionando dettaglio che seeing e guida hanno già distrutto. Bin ${best} porta la scala a ${sc(best)} — campionamento ${at(best).samp.k} — con ${gain(cur,best)} volte meno pixel per la stessa area di cielo. Non accorcia il progetto: quello che guadagni è dettaglio meglio accoppiato al seeing, file più leggeri e meno tempo di calibrazione. ${BIN_REVERSIBLE}`};
+      txt:`Bin ${best} consigliato per ${diChi}, ${fmt(fwhm,2)}″ (${sc(best)}): stesso risultato, file ${gain(cur,best)} volte più leggeri. Si può fare anche in elaborazione.`};
   return {best,cls:'p-warn',k:'torna a bin '+best,opts:o,
-    txt:`Bin ${cur} ti porta a ${sc(cur)}, sotto il campionamento che ${diChi} (${fmt(fwhm,2)}″) permetterebbe: non stai risparmiando ore — il binning non le cambia — e stai perdendo risoluzione che avresti potuto tenere. Bin ${best} (${sc(best)}) è il compromesso corretto stanotte.`};
+    txt:`Meglio bin ${best} (${sc(best)}): a bin ${cur} perdi risoluzione per ${diChi}, ${fmt(fwhm,2)}″, e le ore non cambiano.`};
 }
 
 /* QUI C'ERA `accessibleH`, il secondo gradino del budget: max(soglia, k × utile), con
@@ -4997,7 +4999,7 @@ function generaStrade(tg,unaPassata){
       const name=tec+(variante==='stelle'?' + stelle RGB':'');
       if(manca){ res.nonPrezzabili.push({id,name,tecnica:tec,variante,motivo:manca.motivo,canale:manca.canale}); continue; }
       res.strade.push({id,name,tecnica:tec,variante,banda_larga:def.banda_larga,generata:true,canali,default:false,
-        when:(stato==='prima'?'prima scelta':'possibile')+' per la classe su AstroBin: generata dal motore, non scritta nella scheda',
+        when:(stato==='prima'?'prima scelta':'possibile')+' per la classe su AstroBin',
         pro:'',contro:''});
       res.generate.push(id);
     }
@@ -10269,10 +10271,10 @@ function exposureStrategies(dv,site,band,opts){
 const STRATEGIES=[
   {id:'resa', label:'Resa',
    nota:'La posa che rende di più per ora di notte: lunga quanto basta a battere il rumore di lettura, non tanto da perdere fotogrammi; meno tempo totale di acquisizione per raggiungere la stessa profondità.',
-   tip:'Massima efficienza per ora di notte. Allungare la posa toglie peso al rumore di lettura e agli scarichi, ma un fotogramma lungo si perde più facilmente — vento, guida, nuvole —: Resa si ferma dove le due cose si pareggiano, col tasso di fotogrammi persi di serie — il 20 % a 600 s, un\'ipotesi e non una misura —, se prima non la ferma un tetto. Meno ore di orologio per la stessa profondità. Sulla luminanza e sulla banda stretta si ferma anche dove il cielo sommerge la lettura — oltre, la lettura costerebbe meno dell\'1 % e una posa più lunga non comprerebbe niente, consumando solo margine nel pozzetto.'},
+   tip:'La posa che rende di più per ora di notte.'},
   {id:'equilibrio', label:'Equilibrio',
    nota:'Accorcia la posa fin dove conviene: un buon compromesso tra tempo di acquisizione e durata della singola posa.',
-   tip:'La posa più CORTA che costa al massimo un decimo di orologio in più di Resa. La robustezza si prende dove è quasi gratis, non a qualunque prezzo, e il prezzo è misurato sul merito invece che assunto. Dove nemmeno un gradino più corto costa così poco, coincide con Resa e lo dice.'},
+   tip:'La posa più CORTA che costa al più un decimo di orologio in più di Resa: più robusta a vento e nuvole.'},
   {id:'dinamica', label:'Dinamica',
    nota:'Accorcia la posa per le alte luci, partendo da Equilibrio: sul colore fin dove le stelle non saturano, sulla luminanza e sulla banda stretta di un gradino, per lasciare margine nel pozzetto. Più fotogrammi, ma maggiore dinamica sulle alte luci.',
    /*  IL TESTO SEGUE LA FORMULA, e prima non la seguiva. Il codice e'
@@ -10281,7 +10283,7 @@ const STRATEGIES=[
        posa minima, e chi lo leggeva poteva ragionevolmente aspettarsi un terzo
        numero indipendente dagli altri due — che non esiste. La sezione B di
        `gate-strategie` prova l'ordine, questa riga lo dichiara.                  */
-   tip:'Parte da EQUILIBRIO e la accorcia: sulla luminanza e sulla banda stretta di un gradino della scala, perché il pozzetto resti un po\' più vuoto per le alte luci dell\'oggetto; sul colore e sui soggetti stellari solo dove serve, min(Equilibrio, tStar), quindi non può mai essere più lunga di lei, e dove tStar non lega coincide con lei e lo dichiara. Cade l\'eccezione con cui Resa supera tStar per guadagnare efficienza, e cade il pavimento operativo: Dinamica scende fin dove serve, fino alla posa più corta della scala, '+EXP_GRID[0]+' s. Dove nemmeno quella salva la magnitudine protetta, la posa resta lì e il limite dichiarato dice di quanto la stella resta scoperta. Più fotogrammi e alte luci intatte, NON più risoluzione: quella la decidono ottica, seeing e guida.'}];
+   tip:'Più corta di Equilibrio, per non bruciare le parti brillanti e le stelle: più fotogrammi, non più dettaglio.'}];
 const strategyOf=id=>STRATEGIES.find(s=>s.id===id)||STRATEGIES[0];
 
 /* Da ore a fotogrammi. Il numero di sub e' INTERO e la differenza fra tempo
@@ -11921,15 +11923,9 @@ function consiglioIndirizzo(pagina,base){
   const p=NINA_PORTA_DI_SERIE, origine=String(base||'').replace(/\/v2\/api$/,'').replace(/^https?:\/\//,'');
   if(pagina!=='https:') return {avviso:false,
     riga:'vuoto = questa macchina · un altro PC: il suo nome e la porta, per esempio nome-del-pc:'+p,
-    nota:'Dove gira N.I.N.A. con il plugin Advanced API: «Manda a N.I.N.A.» e «Leggi la ruota» parlano con lui. Vuoto = '+
-      'questa macchina (localhost:'+p+'). Per un altro PC scrivi il suo nome e la porta, per esempio nome-del-pc:'+p+'. Dal '+
-      'sito, in https, il browser non lascia parlare con un altro PC: usa «Esporta le sequenze», o apri l\'app sul PC dove '+
-      'gira N.I.N.A.'};
-  const nota='Dove gira N.I.N.A. con il plugin Advanced API: «Manda a N.I.N.A.», «Leggi il banco» e «Leggi la ruota» '+
-    'parlano con lui. Dal sito, e dall\'app installata, il browser lascia parlare solo col N.I.N.A. di questo PC: vuoto vuol '+
-    'dire lui, porta '+p+'. Se nelle opzioni dell\'Advanced API hai cambiato la porta, scrivi localhost e la porta, per '+
-    'esempio localhost:1999. Per un N.I.N.A. su un altro PC apri l\'app su quel PC, anche dal desktop remoto, o usa '+
-    '«Esporta le sequenze».';
+    nota:'Dove gira N.I.N.A. Vuoto: questa macchina (localhost:'+p+'). Per un altro PC scrivi il suo nome e la porta.'};
+  const nota='Vuoto: N.I.N.A. su questo PC, porta '+p+', anche dall\'app installata. Per un altro PC apri l\'app su quel PC, '+
+    'o usa «Esporta le sequenze».';
   if(ninaMisto(pagina,base)) return {avviso:true,nota,
     riga:'«'+origine+'» è un altro PC: dal sito il browser non lo lascia raggiungere. Svuota la casella e apri l\'app sul PC '+
       'dove gira N.I.N.A.'};
@@ -15540,23 +15536,9 @@ function bloccoRuoli(){
   const nomeCam=(DB.cameras.find(c=>c.id===CFG.cam)||{}).name||CFG.cam;
   return `<div class="block"><h4>Chi svolge quale ruolo${
     cam.cfa_penalty?' — il filtro montato sulla '+esc(nomeCam):' — in ruota sulla '+esc(nomeCam)}</h4>
-    <p class="small muted" style="margin-bottom:10px">La luminanza è una funzione, non un
-      filtro: se preferisci riprenderla con un anti-inquinamento, con un multiband o
-      perfino con un Hα, dillo qui e il motore userà quello — e non lo sostituirà. Una
-      luminanza di sola riga però è un'<b>altra immagine</b>, non la stessa più lenta: le
-      ore della scheda descrivono una banda larga, e il riquadro te lo ricorda se lo fai.
-      <b>Queste scelte valgono per la camera in uso</b>: su una monocromatica i filtri si
-      cambiano in ruota, su una a matrice il filtro davanti al sensore è uno solo per tutta
-      la notte, e quasi mai è lo stesso. Cambiando camera tornano quelle sue.
-      Con «automatico» sceglie lui, e sceglie in base al ruolo: su una <b>riga</b> vince il
-      più stretto, perché la riga passa comunque e il cielo no; su un <b>continuo</b> vince
-      chi raccoglie di più, perché stringere butta via segnale quanto butta via cielo.</p>
-    <p class="small muted" style="margin-bottom:10px"><b>Un avvertimento onesto sugli
-      anti-inquinamento.</b> Il modello del cielo non riconosce ancora a un LPS le righe
-      dei lampioni che blocca — mercurio a 546 e 578 nm, sodio a 589 — e le tratta come
-      una fetta qualunque di spettro. Perciò, per il motore, restringere la banda larga
-      costa sempre: se hai un IDAS, un L-Pro o un CLS e riprendi da un cielo cittadino,
-      quella scelta la sai fare tu meglio di lui. Dilla qui.</p>
+    <!-- in una frase (28 novembre 2026); il resto nella guida -->
+    <p class="small muted" style="margin-bottom:10px">Scegli il filtro per ogni ruolo, per la camera in uso; con
+      «automatico» sceglie AIS. La luminanza puoi farla anche con un anti-inquinamento o un multiband.</p>
     <div class="row">${righe.join('')}</div></div>`;
 }
 
@@ -15797,32 +15779,33 @@ const G={
  conf_alta:'Misurato su questo oggetto specifico, oppure ricavato da una survey che lo copre. È il grado di fiducia più alto.',
  conf_media:'Non misurato su questo oggetto: dedotto da oggetti della stessa classe fisica, con riscontri fotografici concordi. Può sbagliare di un fattore 2.',
  conf_bassa:'Stima per somiglianza con oggetti dello stesso tipo, senza verifiche su questo in particolare. Può sbagliare anche di un fattore 3-5: usala per decidere se vale la pena provare, non per pianificare al minuto.',
- crit:'Il canale che decide se l\'immagine riesce. Se resta sotto la sua soglia, aggiungere ore agli altri non serve a niente. '+
-   'Nel riparto non pesa più degli altri: passata la soglia tutti i canali avanzano insieme verso il proprio tetto, '+
-   'quindi i rapporti fra le ore che vedi vengono dalla scheda dell\'oggetto, non da una regola che favorisce qualcuno.',
+ /*  I SUGGERIMENTI IN UNA O DUE RIGHE (Alessandro, 28 novembre 2026: «non voglio diventi un tabernacolo di regole e di
+     spiegazioni tecniche»): che cos'è e che cosa fare. Il perché sta nella guida, capitolo «Come ragiona», e nei numeri
+     della «Diagnostica del motore». */
+ crit:'Il canale che decide l\'immagine: senza la sua soglia, le ore sugli altri non servono.',
  floor:'Sotto questa soglia il canale non va nemmeno iniziato: restituisce rumore colorato, non segnale. Le ore spese qui sono perse due volte, perché poi tocca lavorare per abbattere quel rumore.',
  useful:'Il punto in cui il canale dà quello che può dare. Oltre, si continua a guadagnare ma sempre più lentamente.',
  samp_ok:'La dimensione del pixel è ben accoppiata alla FWHM delle tue stelle, seeing e guida insieme: non stai buttando via dettaglio, e non stai distribuendo il segnale su più pixel di quanti ne servano.',
- samp_over:'I pixel sono più fini di quanto seeing e guida permettano di risolvere: il dettaglio in più non esiste. Non perdi però niente di quello che esiste, e le ore per arrivare a una data profondità sono le stesse. Il rimedio, se ti pesano i file, è il binning: su CMOS sommare i pixel in elaborazione dà lo stesso risultato di binnarli in ripresa. Non binnare costa solo spazio su disco e tempo di calibrazione.',
+ samp_over:'Pixel più fini del necessario: non perdi niente, ma i file pesano di più. Rimedio: bin 2, anche in elaborazione.',
  samp_under:'I pixel sono più grossi del dettaglio che seeing e guida consentirebbero: in un solo fotogramma parte della risoluzione del cielo non entra. Se ne recupera buona parte ditherando largo — qualche pixel fra una posa e l\'altra — e integrando con drizzle. Su un grande campo corto è una scelta, non un errore: si paga in dettaglio per avere il campo.',
  fit:'Quanto l\'oggetto riempie il campo nella direzione peggiore. Troppo grande vuol dire mosaico; troppo piccolo vuol dire che stai fotografando soprattutto cielo vuoto.',
  fratio:'Focale diviso diametro. È pura geometria: un RC8 è f/8 e basta. Le perdite di luce sono un\'altra cosa e stanno nella voce accanto.',
  thru:'Quanta luce arriva davvero al sensore dopo l\'ostruzione dello specchio secondario e le perdite sulle superfici ottiche. Un rifrattore è sopra il 95%, un RC intorno al 70%.',
- tfactor:'Quante volte il tempo, rispetto alla configurazione di riferimento, per arrivare alla stessa profondità su un arcsec quadrato di cielo. Entrano la raccolta — apertura efficace, trasmissione, QE alla lunghezza d\'onda, filtro, e su una matrice di Bayer la frazione di fotositi che vede quella riga — e i termini strumentali, buio e rumore di lettura, che sono per pixel e quindi crescono con il quadrato della focale: è lì che il rapporto focale entra davvero. Non entra la scala del pixel come tale: distribuire la stessa luce su più fotositi non è una perdita di fotoni, ed è il motivo per cui il binning non cambia queste ore. Il fattore dipende dalla posa, perché il rumore di lettura si paga a ogni scatto e non si integra nel tempo: non è una proprietà del telescopio ma della strategia di ripresa, e la posa usata è scritta accanto al numero.',
+ tfactor:'Quanto tempo ti serve rispetto al telescopio di riferimento delle schede, con la posa scritta accanto.',
  bortle:'Scala da 1 (cielo naturale) a 9 (centro città). Qui serve solo a impostare l\'SQM: puoi anche scriverlo a mano se lo conosci.',
- lp:'L\'inquinamento luminoso è quasi tutto luce continua, come il cielo naturale: un filtro stretto li taglia tutti e due allo stesso modo, e il fondo cresce di quanto dice l\'SQM in ogni banda. Da una città la banda stretta regge meglio perché la riga del soggetto passa intera mentre il fondo scende in assoluto; la luminanza a banda larga prende tutto il fondo insieme a un segnale che non se ne distingue.',
- moon:'Contano tutte e due, la fase della Luna e la sua distanza dal soggetto: una Luna piena a 100° alza il fondo più di una Luna al 50% a 20°. Un filtro taglia Luna e cielo nella stessa proporzione, quindi il loro rapporto non cambia: il vantaggio della banda stretta è che il fondo è più basso in assoluto, buio e lettura pesano di più, e la stessa Luna costa un po\' meno di quanto alzi il fondo. Per questo il costo della Luna si conta come le ore, con buio e lettura dentro. A pochi gradi dalla Luna quel conto è ottimista: il chiarore diventa un gradiente sul campo e luce diffusa nell\'ottica, che le ore in più non tolgono. L\'OIII, che la Luna schiarisce più dell\'Ha, ne soffre per primo. Per questo la penalizzazione si dice in tre parti: il moltiplicatore delle ore, la Luna con la fase e la distanza, e se la distanza è sotto la soglia del filtro — lì il moltiplicatore è un minimo. Il canale non si toglie mai. ACP e il Target Scheduler di N.I.N.A., con la stessa soglia, vietano: sono programmi che decidono da soli di notte, e la soglia è l\'unico modo che hanno. Questa pagina è un consigliere che parla a una persona che legge e poi sceglie. Stessa fisica, mestiere diverso.',
+ lp:'La luce artificiale alza il fondo cielo in ogni banda, di quanto dice l\'SQM. Da una città regge meglio la banda stretta.',
+ moon:'Le ore di stanotte tolgono già Luna e luce artificiale: contano la fase e la distanza dall\'oggetto. Il canale non si toglie mai: decidi tu.',
  window:'Ore in cui l\'oggetto sta abbastanza alto perché il canale critico valga la pena. La freccia mostra quante ne restano dopo Luna e inquinamento luminoso.',
- weeks:'Quanto calendario serve, tenendo conto delle ore utili per notte da questo sito e di quante notti sono mediamente serene. È il numero che dice se ha senso aprire il progetto adesso o rimandarlo alla stagione giusta.',
+ weeks:'Settimane di calendario, con le notti serene di questo sito: dice se conviene adesso o in un\'altra stagione.',
  noscheda:'Oggetto aggiunto da te. Visibilità, inquadratura, Luna e inquinamento luminoso sono calcolati davvero; le ore invece sono una stima per somiglianza di classe.',
- seeing:'Dichiarazione: il seeing tipico del sito, la FWHM che la turbolenza dell\'aria dà alle stelle, in secondi d\'arco. Con la guida caratteristica della montatura dà la FWHM delle stelle, che serve al giudizio di campionamento e al consiglio di binning. Non cambia le ore: su un oggetto esteso la brillanza per pixel non dipende dal seeing. Nemmeno la posa, per ora. '+POSA_SUL_RIFERIMENTO.it,
- fwhmStelle:'Il seeing del sito sommato in quadratura alla guida caratteristica della montatura — la stessa guida che conta la posa. È il numero con cui si giudica il pixel: il pixel non ci entra, perché si giudica proprio lui.',
- fwhmConsegnata:'La FWHM delle stelle con il pixel sommato in quadratura: è quella che misuri nel sub. Un pixel grosso la allarga; non entra nel giudizio di campionamento.',
- rmsc:'La cifra che la montatura tiene abitualmente con questo carico, in secondi d\'arco — non quella di una notte. Entra nelle decisioni: la posa e il confronto fra configurazioni. Il catalogo la propone per questa montatura; se la dichiari vince la tua, e se diverge dal catalogo la pagina lo dice in giallo coi due numeri. Dichiararla è una tua responsabilità.',
- lunarif:'La distanza minima da una Luna piena per un Hα da 3 nm, in gradi. Da qui il motore ricava la soglia di ogni filtro: cresce con la larghezza della banda — linearmente nel fondo — e verso il blu, e scala con la fase, metà al quarto. Un filtro che porta più righe nello stesso frame vale la soglia più severa. Sotto la soglia il moltiplicatore delle ore diventa un minimo — il danno è un gradiente e luce diffusa, che le ore non ricomprano —, e il canale resta nel piano: decidi tu. È quanto slavato accetti: la convenzione propone 60°, se la dichiari vince la tua, e zero toglie la soglia.',
- buio:'Gli elettroni che il sensore accumula al secondo senza luce, e che si sommano al fondo cielo e al rumore di lettura. Dipende dalla temperatura: si prende il valore pubblicato per quel sensore e lo si porta alla temperatura a cui la sequenza raffredda, con un modello dichiarato — il buio raddoppia ogni 5–6 °C. Se la sequenza non raffredda, la temperatura non la controlla nessuno e se ne assume una.',
+ seeing:'Il seeing tipico del sito, in secondi d\'arco: serve a scegliere il binning, non cambia le ore.',
+ fwhmStelle:'Quanto sono larghe le stelle: il seeing più la guida.',
+ fwhmConsegnata:'La larghezza delle stelle che misurerai nei sub.',
+ rmsc:'La precisione di guida abituale della montatura, in secondi d\'arco. Se la scrivi tu, vale la tua.',
+ lunarif:'Quanto lontano dalla Luna piena deve stare un Hα da 3 nm: di serie 60°. Gli altri filtri si regolano da qui.',
+ buio:'Il rumore termico del sensore: cresce con la temperatura.',
  arch:'La famiglia fisica a cui appartiene l\'oggetto. È la cosa che conta di più: determina quali righe emette e quindi quale canale è critico.',
- bin:'Quanti pixel sommi in uno in ripresa. Sui CMOS è somma digitale dopo la lettura, non somma di pozzetti prima come sui CCD: il rumore di lettura del pixel binnato cresce come il lato mentre il cielo cresce come il quadrato, quindi il rapporto non si muove e il binning è neutro sul tempo necessario a una data profondità per unità di cielo. Non crea fotoni. Quello che cambia è il campionamento — la scala del pixel, e con essa la risoluzione che porti davvero a casa — il duty cycle, perché meno dati da scaricare vuol dire più pose per ora di orologio, e lo spazio su disco. Puoi riprendere a bin 1 e decidere a nottata finita: binnare in elaborazione dà lo stesso risultato.',
+ bin:'Su CMOS il binning non accorcia le ore: cambia il peso dei file e il dettaglio. Si può fare anche dopo, in elaborazione.',
 };
 const tip=(txt,key)=>`<span data-tip="${esc(G[key]||key)}">${txt}</span>`;
 // "1 settimane" e' il genere di dettaglio che fa sembrare tutto il resto approssimativo
@@ -16125,7 +16108,7 @@ function refresh(){
         :'focale e rapporto di N.I.N.A. danno '+fmt(x.nina.apertura_mm,0)+' mm di apertura, il catalogo '+fmt(x.apertura.valore,0))+'</span>').join('')); }
   set('d_sc',fmt(dv.scale,2)+'″/px'+(dv.bin>1?` <span class="small muted">bin ${dv.bin}</span>`:''));
   set('d_sc_n',`<span class="pill ${samp.cls}" data-tip="${esc(G[samp.k==='corretto'?'samp_ok':samp.k==='sovracampionato'?'samp_over':'samp_under'])}">${samp.k}</span> `+
-      `<span data-tip="Intervallo in cui il pixel è ben accoppiato alla FWHM delle stelle: il seeing del sito con la guida caratteristica della montatura. Il pixel non entra nel giudizio: si giudica proprio lui.">ottimale ${fmt(samp.lo,2)}–${fmt(samp.hi,2)}″/px</span>`+
+      `<span data-tip="Il pixel ideale per le tue stelle.">ottimale ${fmt(samp.lo,2)}–${fmt(samp.hi,2)}″/px</span>`+
       (dv.bin>1?`<br><span class="muted">nativi ${fmt(dv.scale0,2)}″/px</span>`:''));
   set('d_fr_k',tip('Rapporto focale','fratio')); set('d_fr','f/'+fmt(dv.fRatio,2));
   set('d_fr_n',`<span data-tip="${esc(G.thru)}">trasmissione ${Math.round(dv.thru*100)}%</span>`+
@@ -16174,7 +16157,7 @@ function refresh(){
         : `a ${fmt(b.temperatura.valore,0)} °C, la temperatura della sequenza`):'';
     set('d_buio_n', !b ? '<span class="p-warn">non noto</span>'
       : b.fonte
-        ? `${temp}<br><span class="muted" data-tip="${esc('Fonte: '+b.fonte+(b.modello&&b.modello.fonte?' — '+b.modello.fonte:''))}">`+
+        ? `${temp}<br><span class="muted" data-tip="Stimato dai dati del costruttore.">`+
           `fonte ${b.dove==='sensore'?'del sensore '+esc(b.sensore||''):'della camera'} · modello: raddoppio ogni ${fmt(b.modello.raddoppio_c,1)} °C</span>`
         : `${temp}<br><span class="p-warn">valore di catalogo senza fonte né temperatura</span>`); }
   /* Il binning chiude la catena: pixel → scala → campionamento → tempo.
@@ -16182,7 +16165,7 @@ function refresh(){
   const ba=MOTORE.ottica.binAdvice(cfgMotore(),fwhm,giud);
   set('d_bin_k',tip('Binning','bin'));
   set('d_bin_n',`<span class="pill ${ba.cls}" data-tip="${esc(ba.txt)}">${ba.k}</span> `+
-      `<span data-tip="Il binning non accorcia il progetto: su un sensore CMOS somma i pixel dopo la lettura, e il rapporto fra segnale e rumore per la stessa porzione di cielo resta quello. Cambia la scala del pixel — quindi il dettaglio che porti a casa — il peso dei file e il tempo di calibrazione.">`+
+      `<span data-tip="${esc(G.bin)}">`+
       (CFG.bin>1?`${CFG.bin*CFG.bin}× meno pixel`:'scala nativa')+`</span>`);
 
   const d=new Date($('date').value+'T12:00:00');
@@ -16210,28 +16193,22 @@ function refresh(){
   /* IL FONDO DEL SITO, UGUALE IN OGNI BANDA (16 settembre 2026). Qui si mostravano due costi, uno a banda larga e uno
      «con filtri da 3 nm» che lasciavano passare l'1,2 % della luce artificiale: la regola tolta. Il costo in ore
      dipende dal banco e sta nella prescrizione; qui si dice di quanto cresce il fondo, che ne e' il tetto. */
-  const lpK=1/lpPenalty(SITE.sqm);
   $('lpMsg').innerHTML=
     `<span class="pill ${SITE.sqm>=21?'p-ok':SITE.sqm>=19.5?'p-warn':'p-bad'}" data-tip="${esc(G.lp)}">Bortle ${bo.n}</span> `+
     (SITE_DEFAULT?`<span class="pill p-warn" data-tip="${esc(
-      'Nessun sito scelto: questo è il primo dell\'elenco, non il tuo. Il cielo decide le ore '+
-      'del progetto — la stessa immagine costa il doppio da un cielo peggiore di mezza magnitudine '+
-      '— quindi finché non scegli il tuo sito o non scrivi il tuo SQM, le ore qui sotto valgono '+
-      'per un altro posto. Scegli il sito qui accanto, oppure premi Rileva posizione.')}">cielo predefinito, non il tuo</span> `:'')+
+      'Cielo del primo sito dell\'elenco, non il tuo: scegli il tuo sito qui accanto, o premi Rileva posizione.')}">cielo predefinito, non il tuo</span> `:'')+
     `<span class="pill ${$('sqm').dataset.src==='manuale'?'p-ok':'p-dim'}" data-tip="${
       $('sqm').dataset.src==='manuale'
-        ? 'Valore impostato da te: il modello non lo tocca più. Usa Ristima per tornare alla stima automatica.'
-        : 'Valore calcolato dalle coordinate con un modello di inquinamento luminoso. È una stima: se hai una misura vera, scrivila nel campo e resta.'
+        ? 'L\'hai scritto tu. Ristima torna alla stima.'
+        : 'Stimato dalle coordinate: se hai una misura, scrivila.'
     }">${$('sqm').dataset.src==='manuale'?'impostato da te':'stimato'}</span> `+
-    `<span class="muted">Con SQM ${fmt(SITE.sqm,1)} il fondo cielo è <b>×${fmt(lpK,2)}</b> quello del cielo di `+
-    `riferimento delle schede (SQM ${fmt(skyRef(),1)}), in ogni banda: un filtro stretto taglia allo stesso modo la luce `+
-    `artificiale e quella naturale. In ore costa al più altrettanto, dove il fondo domina; meno dove pesano lettura e buio. `+
-    `Il conto per canale sta nella prescrizione. `+
+    /*  la conclusione in una frase (28 novembre 2026); il confronto col cielo delle schede sta nella Diagnostica */
+    `<span class="muted">`+
     (SITE.sqm<19.5
-      ? `Da qui galassie, ammassi e nebulose a riflessione sono fuori portata, mentre il bicolore Ha/OIII resta praticabile: la riga passa intera e il fondo, tagliato dal filtro, scende in assoluto.`
+      ? `Cielo cittadino: va la banda stretta (Hα, OIII); galassie, ammassi e riflessioni sono fuori portata.`
       : SITE.sqm<21
-        ? `La banda larga è penalizzata ma non impossibile; la banda stretta regge meglio, perché la riga passa intera.`
-        : `Cielo buono: nessuna delle due tecniche è limitata dall'IL.`)+
+        ? `La banda larga costa di più; la banda stretta regge meglio.`
+        : `Cielo buono per tutte le tecniche.`)+
     ` <a href="https://www.lightpollutionmap.info/#zoom=11&lat=${SITE.lat}&lon=${SITE.lon}" `+
     `target="_blank" rel="noopener">Verifica sulla mappa satellitare →</a></span>`;
 
@@ -16436,9 +16413,8 @@ function cfgContext(){
          li' che vengono QE, pozzetto e risposta della matrice, ed e' il motivo per
          cui una camera mai vista prima funziona subito. */
       const sen=cs&&cs.sensor
-        ? `<span class="off" data-tip="${esc('Riconosciuto da solo: '+cs.via+'. Da qui vengono la QE, la carica di saturazione e la risposta della matrice. '+
-            (cs.campi.qe?'QE: '+cs.campi.qe.come:''))}">${esc(cs.sensor.name)}${cs.mode&&cs.sensor.modi.length>1?' · '+esc(cs.mode.id):''}</span>`
-        : `<span class="off p-warn" data-tip="${esc('Nessun sensore del catalogo corrisponde a questa geometria: il motore usa i numeri della scheda e lo dichiara. Vedi docs/architettura-catalogo-sensori.md')}">sensore ignoto</span>`;
+        ? `<span class="off" data-tip="Sensore riconosciuto: da qui vengono sensibilità e saturazione.">${esc(cs.sensor.name)}${cs.mode&&cs.sensor.modi.length>1?' · '+esc(cs.mode.id):''}</span>`
+        : `<span class="off p-warn" data-tip="${esc('Sensore non riconosciuto: valgono i numeri della scheda della camera.')}">sensore ignoto</span>`;
       return cell('Sensore',esc(dv.c.name.replace(/^ZWO /,'')),
         `${dv.c.pixel_um} µm${dv.bin>1?` · bin ${dv.bin} → ${fmt(dv.pixel,2)} µm`:''} · ${sen}`);})()}
     ${cell('Cielo',esc(sn.replace(/\s*[-–].*/,'')),`SQM ${fmt(SITE.sqm,1)} · Bortle ${bortleFor(SITE.sqm).n}`)}
@@ -16546,8 +16522,8 @@ function fraseDellaLunaNellaNotte(luna,tg,t0,t1){
   const quando=luna.map(x=>(x.da<=t0.getTime()?'dal buio':'dalle '+oraDellaNotte(new Date(x.da)))+' '+
     (x.a>=t1.getTime()?'all’alba':'alle '+oraDellaNotte(new Date(x.a)))).join(' e ');
   const lungo=luna.reduce((a,b)=>b.a-b.da>a.a-a.da?b:a);
-  return ` La fascia chiara sopra la barra è la Luna sopra l’orizzonte, ${quando}: illuminata al ${Math.round(lungo.k*100)}%, a `+
-    `${Math.round(sep(lungo.ra,lungo.dec,tg.ra_deg,tg.dec_deg))}° da ${tg.names[0]}; più è piena, più è chiara.`;
+  return ` Fascia chiara: la Luna sopra l’orizzonte, ${quando}: illuminata al ${Math.round(lungo.k*100)}%, a `+
+    `${Math.round(sep(lungo.ra,lungo.dec,tg.ra_deg,tg.dec_deg))}° da ${tg.names[0]}.`;
 }
 function riquadroHtml(x,c,basso){
   const e=x.e, i=x.i, nome=e.tg.names[0], arch=TG.archetypes[e.tg.archetype];
@@ -16558,16 +16534,15 @@ function riquadroHtml(x,c,basso){
   const adesso=np&&np.da!=null?oraDellaNotte(new Date(np.da)):null, ist=c.ist&&e.oreDaAdesso!=null;
   /* IL NUMERO RESTA LE ORE DI OROLOGIO, IL CONTO STA NEL SUGGERIMENTO (29 ottobre 2026): quante sopra la quota buona e
      quante piu' basse, come i colori della barra, e quanto valgono allo zenit */
-  const divise=(tot,basse,eq)=>' Di queste, '+fmt(Math.max(0,tot-basse),1)+' h sopra '+fmt(e.quotaPreferita,0)+'°, la quota buona per '+
-    e.critBand+', e '+fmt(basse,1)+' h più basse, ma sopra il tuo orizzonte. Valgono '+fmt(eq,1)+
-    ' h allo zenit: in basso l’aria toglie segnale e il cielo è più chiaro.';
+  const divise=(tot,basse,eq)=>' Di queste, '+fmt(Math.max(0,tot-basse),1)+' h alte e '+fmt(basse,1)+' h basse: valgono '+fmt(eq,1)+
+    ' h allo zenit.';
   const ore=ist
     ? (e.oreDaAdesso>0.3
       ? `<span class="bc-h${acc('ore')}" data-tip="${esc('Ore utili da adesso, alle '+adesso+', all’alba, in '+e.critBand+' sopra il tuo orizzonte; la notte intera ne dà '+fmt(e.critH,1)+'.'+
           divise(e.oreDaAdesso,e.basseDaAdesso,e.equivDaAdesso))}">${fmt(e.oreDaAdesso,1)}<i> h da adesso</i></span>`
       : `<span class="pill p-bad${acc('ore')}" data-tip="${esc('Da adesso, alle '+adesso+', all’alba non resta mezz’ora utile; la notte intera ne dà '+fmt(e.critH,1)+'.')}">0 h da adesso</span>`)
     : conOre
-    ? `<span class="bc-h${acc('ore')}" data-tip="${esc('Ore utili stanotte in '+e.critBand+', il canale che decide l’immagine, sopra il tuo orizzonte.'+
+    ? `<span class="bc-h${acc('ore')}" data-tip="${esc('Ore utili stanotte in '+e.critBand+', il canale che decide.'+
         divise(e.critH,e.softH,e.equivH))}">${fmt(e.critH,1)}<i> h</i></span>`
     : `<span class="pill p-bad${acc('ore')}">0 h</span>`;
   const sub=[e.tg.names[1],e.tg.constellation].filter(Boolean).map(esc).join(' · ');
@@ -16575,11 +16550,11 @@ function riquadroHtml(x,c,basso){
   const luna=e.moonF<0.9&&frasettaLunare(e.penalizzazioneLunare);
   /* il cielo che morde sta accanto alla barra della notte: la freccia dice le ore che restano, il tooltip chi le toglie */
   const il=e.lpF<0.9?Math.round((1-e.lpF)*100):0;
-  const cielo=morde?`<span class="bc-cielo"><span class="pill p-warn" data-tip="${esc((ist?'Sulla notte intera, dal buio, restano ':'Stanotte restano ')+fmt(e.critHeff,1)+' h utili, tolto quello che Luna e luce artificiale tolgono.'+
-      (luna?' Luna: '+luna+'. '+fraseDellaSogliaLuna(e.penalizzazioneLunare):'')+(il?' Luce artificiale: −'+il+'% su questo canale.':''))}">→ ${fmt(e.critHeff,1)} h</span></span>`:'';
+  const cielo=morde?`<span class="bc-cielo"><span class="pill p-warn" data-tip="${esc((ist?'Sulla notte intera restano ':'Stanotte restano ')+fmt(e.critHeff,1)+' h utili.'+
+      (luna?' '+fraseDellaSogliaLuna(e.penalizzazioneLunare):'')+(il?' La luce artificiale toglie il '+il+'%.':''))}">→ ${fmt(e.critHeff,1)} h</span></span>`:'';
   const lunaN=lunaDellaListaNotte(np);
   const tipNotte=t0&&t1
-    ? `La notte, dal buio (${oraDellaNotte(t0)}) all’alba (${oraDellaNotte(t1)}). In verde-azzurro le ore in cui ${nome} sta sopra ${fmt(e.quotaPreferita,0)}°, la quota buona per ${e.critBand}; in ambra quelle in cui è più basso, ma sopra il tuo orizzonte; tratteggiata quando è sotto il tuo orizzonte o sotto ${fmt(LIMITE_OPERATIVO(),0)}°.`+
+    ? `Buio ${oraDellaNotte(t0)} – alba ${oraDellaNotte(t1)}. Verde-azzurro: sopra ${fmt(e.quotaPreferita,0)}°; in ambra: più basso; tratteggiata quando è sotto il tuo orizzonte.`+
       (adesso&&e.oreDaAdesso!=null?` Il segno chiaro è adesso, alle ${adesso}: da qui all’alba ${fmt(e.oreDaAdesso,1)} h utili.`:'')+
       fraseDellaLunaNellaNotte(lunaN,e.tg,t0,t1)
     : 'La notte: in questa data non c’è buio astronomico né nautico.';
@@ -16602,7 +16577,7 @@ function riquadroHtml(x,c,basso){
   const gia=e.progress!=null?` · già ripreso <b>${Math.round(e.progress*100)}%</b>`:'';
   /* «Da adesso»: che cosa fa sempre, e poi le ore che restano o perche' e' spento */
   const da=c.daAdesso||{on:false,perche:''};
-  const tipDa='La prescrizione istantanea di '+nome+': come «Prescrivi», che porta ai Risultati, ma la prima notte parte da adesso invece che dal buio; le notti dopo restano intere.'+
+  const tipDa='La prima notte parte da adesso invece che dal buio; le notti dopo restano intere.'+
     (da.on?' Sono le '+adesso+': '+(e.oreDaAdesso>0.3?'da qui all’alba '+fmt(e.oreDaAdesso,1)+' h utili.'
       :'da qui all’alba non resta mezz’ora utile, e la prima notte resterà vuota.'):' '+da.perche);
   const tipPrescrivi=c.ist?'Lo prescrivo e ti porto ai Risultati, sulla configurazione di adesso, con la prima notte da adesso: la prescrizione istantanea è accesa in testa alla lista.'
@@ -16622,7 +16597,7 @@ function riquadroHtml(x,c,basso){
        ${rxPill}</span>
      <span class="bc-piede"><span class="bc-prog${acc('progetto')}">${prog}${gia}</span></span>
      <span class="bc-azioni">
-       <span class="bc-resa${acc('resa')}" data-tip="La resa: l’ordine del motore, quello di partenza. Pesa ore utili, inquadratura, campionamento, fattibilità e montatura su questa configurazione e questa notte.">resa <b>${e.score}</b><span class="sbar"><i style="width:${e.score}%"></i></span></span>
+       <span class="bc-resa${acc('resa')}" data-tip="L’ordine di partenza: ore utili, inquadratura e fattibilità, con questa configurazione e questa notte.">resa <b>${e.score}</b><span class="sbar"><i style="width:${e.score}%"></i></span></span>
        <span class="bc-tasti"><button type="button" class="bc-daadesso${da.on?(c.ist?' on':''):' spento'}" aria-disabled="${da.on?'false':'true'}"
          onclick="event.stopPropagation();prescriviDaAdesso(${jsAttr(nome)})" data-tip="${esc(tipDa)}">Da adesso</button>
        <button type="button" class="bc-prescrivi" onclick="event.stopPropagation();rxPick(${jsAttr(nome)});go('risultati')"
@@ -16665,7 +16640,7 @@ function testaDelloScelto(sc,lista,griglia){
     :k<0?'i filtri lo toglierebbero dalla lista'
     :'nell’ordine scelto è il '+(k+1)+'° di '+lista.length;
   const basso=!MOTORE.scelta.riquadriDiStanotte([sc.e],1).length;
-  return `<div class="bc-scelto"><div class="bc-sotto-titolo" data-tip="${esc('L’oggetto scritto in «Cosa vuoi riprendere». Sta qui in testa qualunque siano i filtri e l’ordine, con le ore di questa notte e di questa configurazione, come gli altri riquadri; nella lista qui sotto non si ripete.')}">Scelto in «Cosa vuoi riprendere» <span>· ${esc(dove)}</span></div>${griglia([sc],basso)}</div>`;
+  return `<div class="bc-scelto"><div class="bc-sotto-titolo" data-tip="${esc('L’oggetto che hai scritto, sempre in testa.')}">Scelto in «Cosa vuoi riprendere» <span>· ${esc(dove)}</span></div>${griglia([sc],basso)}</div>`;
 }
 function bestNightHtml(){
   /*  i riquadri seguono i filtri e l'ordine scelto; `i` resta l'indice in EVAL, che la scheda legge */
@@ -16696,7 +16671,7 @@ function bestNightHtml(){
   return testaDellAdesso()+testa+h+`<div class="tlkey bc-legenda"><span><i style="background:var(--oiii)"></i>sopra la quota buona del suo canale</span>
     <span><i style="background:var(--warn)"></i>più basso, ma sopra il tuo orizzonte</span>
     <span><i class="sotto"></i>sotto il tuo orizzonte: non si vede</span>${NP_LISTA&&NP_LISTA.da!=null?'<span><i class="ora"></i>adesso</span>':''}
-    <span data-tip="La fascia chiara sopra la barra è la Luna sopra l’orizzonte, fra il buio e l’alba: più è chiara, più la Luna è piena. Il suggerimento di ogni barra dice quando sorge e tramonta, quanto è piena e quanto è lontana dall’oggetto."><i class="luna"></i>Luna</span>
+    <span data-tip="La fascia chiara sopra la barra è la Luna: più è chiara, più la Luna è piena."><i class="luna"></i>Luna</span>
     <span class="muted">La barra di ogni riquadro è la notte, dal buio all’alba.</span></div>`;
 }
 /* la testa della lista nella notte in corso: l'ora, e la prescrizione istantanea da scegliere */
@@ -16801,21 +16776,21 @@ function oraDelCulmine(e){
     Il nome e il tooltip di ogni voce di «Ordina», nell'ordine in cui le mostra: erano le intestazioni della tabella. */
 const ORDINI={
   resa:{val:null,cresce:false,nome:'Resa',
-    tip:'L’ordine del motore, quello di partenza: pesa ore utili, inquadratura, campionamento, fattibilità e montatura su questa configurazione e questa notte. Un secondo clic rovescia l’ordine.'},
+    tip:'L’ordine di partenza: ore utili, inquadratura e fattibilità.'},
   ore:{val:e=>{ const v=istantaneaAttiva()&&e.oreDaAdesso!=null?e.oreDaAdesso:e.critH; return isFinite(v)?v:null; },cresce:false,nome:'Ore utili',
-    tip:'Ordina per ore utili stanotte, nel canale che decide l’immagine e sopra il tuo orizzonte: prima chi ne ha di più. Un secondo clic rovescia l’ordine.'},
+    tip:'Prima chi ha più ore utili stanotte.'},
   notte:{val:e=>oraDelCulmine(e),cresce:true,nome:'Notte',
-    tip:'Ordina per l’ora in cui l’oggetto sta più alto stanotte: nell’ordine in cui la notte li offre, da chi è più alto al tramonto a chi lo è all’alba. In fondo chi stanotte non ha ore utili. Un secondo clic rovescia l’ordine.'},
+    tip:'Per l’ora in cui è più alto stanotte: dal tramonto all’alba.'},
   fattibilita:{val:e=>isFinite(e.weeks)?e.weeks:null,cresce:true,nome:'Fattibilità',
-    tip:'Ordina per settimane di notti serene che servono a chiudere il progetto: prima i più rapidi. Un secondo clic rovescia l’ordine.'},
+    tip:'Ordina per settimane di notti serene che servono a chiudere il progetto: prima i più rapidi.'},
   progetto:{val:e=>isFinite(e.roadHTot)?e.roadHTot:null,cresce:true,nome:'Progetto',
-    tip:'Ordina per ore del progetto pieno su questa configurazione: prima i più economici. Un secondo clic rovescia l’ordine.'},
+    tip:'Ordina per ore del progetto pieno su questa configurazione: prima i più economici.'},
   inquadratura:{val:e=>e.fit&&isFinite(e.fit.r)?e.fit.r:null,cresce:false,nome:'Inquadratura',
-    tip:'Ordina per quanto l’oggetto occupa il tuo campo: prima i più grandi rispetto al sensore, con i mosaici in testa. Un secondo clic rovescia l’ordine.'},
+    tip:'Ordina per quanto l’oggetto occupa il tuo campo: prima i più grandi rispetto al sensore, con i mosaici in testa.'},
   classe:{val:e=>gruppoDiClasse(e),cresce:true,nome:'Classe',
-    tip:'Ordina per classe dell’oggetto — emissione, planetarie, galassie, ammassi, riflessioni e oscure — e dentro la classe per resa. Un secondo clic rovescia l’ordine.'},
+    tip:'Ordina per classe dell’oggetto — emissione, planetarie, galassie, ammassi, riflessioni e oscure — e dentro la classe per resa.'},
   nome:{val:e=>String(e.tg.names[0]||''),testo:true,cresce:true,nome:'Nome',
-    tip:'Ordina per nome, dalla A alla Z. Un secondo clic rovescia l’ordine.'}};
+    tip:'Ordina per nome, dalla A alla Z.'}};
 /*  La lista che i riquadri mostrano: [{e,i}], con `i` l'indice in EVAL. `ordinaLista` la mette nell'ordine scelto. */
 function listaFiltrata(){ return EVAL.map((e,i)=>({e,i})).filter(x=>passaIFiltri(x.e)); }
 function ordinaLista(lista){
@@ -17099,11 +17074,9 @@ function mostraFascia(pr){
   const mosaico=pr.panels>1?', per tutti i '+pr.panels+' riquadri':'';
   b.hidden=false;
   b.dataset.tip=(fasciaUnica(lo,hi)
-      ?'Per «'+p.name+'» la soglia e il pieno coincidono, '+fmt(hi,1)+' h'+mosaico+': la tecnica è piena quando luminanza e colore sono ai loro tetti e l\'aggiunta arriva alla sua soglia, e non c\'è un intervallo. '
-      :(lo!=null&&lo>0?'Da '+fmt(lo,1)+' h, dove ogni canale di «'+p.name+'» arriva alla sua soglia e l\'immagine smette di essere rumore, a '
-      :'Fino a ')+fmt(hi,1)+' h, l\'immagine piena'+mosaico+'. ')+
-    (pr.roadPicked?'È la tecnica che hai scelto tu.':'È la tecnica che il motore sceglie quando il tempo non manca; con meno ore ne prende una più economica.')+
-    ' Il colore del tempo disponibile e delle notti si misura su di lei.';
+      ?'Per «'+p.name+'» la soglia e il pieno coincidono: '+fmt(hi,1)+' h'+mosaico+'.'
+      :(lo!=null&&lo>0?'Da '+fmt(lo,1)+' h (minimo) a ':'Fino a ')+fmt(hi,1)+' h (immagine piena)'+mosaico+' con «'+p.name+'».')+
+    (pr.roadPicked?' La tecnica l’hai scelta tu.':' È la tecnica di AIS quando il tempo non manca.');
   b.innerHTML=`<div class="hf-k">Per un buon risultato</div>
     <div class="hf-v">${lo!=null&&lo>0?fasciaDetta(lo,hi).replace(/<\/?b>/g,''):ore(hi,false)}<span class="u"> h</span></div>
     <div class="hf-n">${esc(p.name)}${pr.roadPicked?' · scelta da te':''}</div>`;
@@ -17140,10 +17113,8 @@ function mostraLeImpostazioni(p){
   { const sel=$('site'), o=sel&&sel.selectedOptions&&sel.selectedOptions[0];
     const sito=o&&sel.value!=='__custom'?o.textContent:'sito personalizzato';
     const aMano=$('sqm').dataset.src==='manuale', bo=bortleFor(SITE.sqm);
-    const tip=(SITE_DEFAULT?'Nessun sito scelto: questo è il cielo del primo sito dell\'elenco, non il tuo, e le ore valgono per un altro posto. ':'')+
-      'Il cielo del sito allo zenit, in una notte buona e senza Luna (Bortle '+bo.n+'): è il numero che sposta di più le ore. '+
-      (aMano?'L\'hai scritto tu. ':'È stimato dalle coordinate: se hai una misura vera, scrivila. ')+
-      'Scrivilo qui o nelle Condizioni: è lo stesso campo, e le ore si rifanno subito.';
+    const tip=SITE_DEFAULT?'Cielo del primo sito dell\'elenco, non il tuo: scegli il tuo sito o scrivi qui l\'SQM.'
+      :'Il cielo del sito (Bortle '+bo.n+'): è il numero che sposta di più le ore. '+(aMano?'L\'hai scritto tu.':'Stimato: se hai una misura, scrivila.');
     r.push(`<label class="imp${SITE_DEFAULT?' avviso':''}" data-imp="cielo" data-tip="${esc(tip)}">
       <span class="imp-k">Cielo</span>
       <span class="imp-v">SQM <input type="number" step="0.1" value="${perLaMacchina(SITE.sqm,2)}" aria-label="SQM del cielo allo zenit"
@@ -17152,8 +17123,7 @@ function mostraLeImpostazioni(p){
   /* l'ottica */
   { const tel=(DB.telescopes||[]).find(x=>x.id===CFG.tel), rid=+CFG.red;
     const nome=(tel?tel.name:String(CFG.tel))+(rid>0&&Math.abs(rid-1)>1e-6?' · riduttore '+fmt(rid,2)+'×':'');
-    const tip='Il rapporto focale decide quanta luce di un oggetto esteso cade su ogni pixel: più è aperto, meno ore. '+
-      nome+', '+fmt(dv.F,0)+' mm, f/'+fmt(dv.fRatio,2)+'. Telescopio, riduttore e camera si cambiano in Strumentazione: premi qui per andarci.';
+    const tip='f/'+fmt(dv.fRatio,2)+': più è aperto, meno ore. Clic per cambiare la strumentazione.';
     r.push(`<button type="button" class="imp vai" data-imp="ottica" data-tip="${esc(tip)}" onclick="go('strumentazione')">
       <span class="imp-k">Ottica</span><span class="imp-v">f/${fmt(dv.fRatio,2)}</span><span class="imp-n">${esc(nome)}</span></button>`); }
   /* i filtri della tecnica: di quelli a banda stretta la larghezza decide quanto cielo passa; una tecnica tutta a banda
@@ -17163,13 +17133,12 @@ function mostraLeImpostazioni(p){
     const larghe=canali.filter(c=>!NOMI_DELLE_BANDE_STRETTE[c]);
     if(f.length){
       const w=f.map(x=>+x.f.fwhm_nm), lo=Math.min(...w), hi=Math.max(...w);
-      const tip='La larghezza dei filtri a banda stretta di «'+p.name+'»: '+f.map(x=>x.f.name||x.f.id).join(', ')+
-        '. Un filtro più largo lascia passare più cielo, e le ore crescono. I filtri si cambiano nella sezione Filtri: premi qui per andarci.';
+      const tip='Filtri più larghi: più cielo, più ore. Clic per cambiarli.';
       r.push(`<button type="button" class="imp vai" data-imp="filtri" data-tip="${esc(tip)}" onclick="go('filtri')">
         <span class="imp-k">Filtri</span><span class="imp-v">${nmDetti(lo)}${hi>lo?'–'+nmDetti(hi):''} nm</span>
         <span class="imp-n">${esc(f.map(x=>NOMI_DELLE_BANDE_STRETTE[x.c]+(hi>lo?' '+nmDetti(+x.f.fwhm_nm):'')).join(' · '))}</span></button>`);
     } else if(larghe.length){
-      const tip='«'+p.name+'» si riprende coi filtri a banda larga ('+larghe.join(', ')+'): passa tutto il cielo, e conta più che mai quanto è buio. I filtri si cambiano nella sezione Filtri: premi qui per andarci.';
+      const tip='Banda larga: passa tutto il cielo, e conta quanto è buio. Clic per cambiare i filtri.';
       r.push(`<button type="button" class="imp vai" data-imp="filtri" data-tip="${esc(tip)}" onclick="go('filtri')">
         <span class="imp-k">Filtri</span><span class="imp-v">banda larga</span><span class="imp-n">${esc(larghe.join(' · '))}</span></button>`);
     } }
@@ -17182,7 +17151,7 @@ function mostraLeImpostazioni(p){
     const diSerie=fr?fasciaDetta(fr.floor,fr.ideal).replace(/<\/?b>/g,'')+' h':'';
     const profilo=NINACAP.tempCDa?String(NINACAP.tempCDa):'';
     let tip=raffredda
-      ? 'La temperatura a cui la sequenza raffredda il sensore: decide il buio, e il buio si somma al cielo. '
+      ? 'La temperatura del sensore nella sequenza: più fredda, meno ore. '
       : 'La sequenza non raffredda la camera: si assume il sensore a '+temperaturaDetta(tt.valore)+'. ';
     if(avviso) tip+='A '+temperaturaDetta(tt.valore)+' il buio'+(fr.buioDiSerie>0?' è '+fmt(fr.buio/fr.buioDiSerie,0)+' volte quello a '+temperaturaDetta(fr.aC)+';':'')+
       ' su queste ore pesa: sono circa '+fmt(fr.fattore,1)+' volte quelle che servirebbero a '+temperaturaDetta(fr.aC)+', la temperatura di serie, cioè '+diSerie+'. ';
@@ -18980,7 +18949,7 @@ const OPLBL={overhead:['Overhead a notte (h)','Messa a fuoco, plate solve, calib
   maxSub:['Posa massima (s)','Il tetto oltre cui non vuoi andare comunque. Vuoto = lo dichiara la montatura, e se non lo dichiara si ripiega su 600 s. Quello che scrivi qui vince su tutti e due.'],
   minFrames:['Pose minime per canale','Sotto questo numero la reiezione statistica in integrazione non ha materiale su cui lavorare.'],
   minSubsNight:['Pose minime per notte','In modalità sessione completa: sotto questo numero un canale non si apre in quella notte e le sue ore vanno altrove.'],
-  protectMag:['Magnitudine da proteggere','Le stelle più deboli di questa restano dentro il pozzetto nel colore: R, G, B e la camera a colori. La luminanza e la banda stretta proteggono l\'oggetto, non le stelle: lì bruciano, e la posa dice fin dove. Vuoto = 12.0 (11.0 sui soggetti stellari, dove le stelle sono l\'oggetto e le proteggono tutti i canali).'],
+  protectMag:['Magnitudine da proteggere','Le stelle più deboli di questa restano col loro colore. Vuoto: 12 (11 sugli ammassi).'],
   ditherEvery:['Dither ogni N pose','Va anche nel trigger della sequenza N.I.N.A.'],
   download:['Scarico (s)','Tempo per scaricare un fotogramma dalla camera.'],
   settle:['Assestamento dopo il dither (s)','']};
@@ -19028,17 +18997,13 @@ const fmtDate=d=>d.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',mon
    soglia del filtro, dove il moltiplicatore e' un minimo. Il canale resta nel piano: decide chi riprende. */
 const frasettaLunare=f=>!f||f.moltiplicatore==null?'':
   `${f.limiteInferiore?'almeno ':''}×${fmt(f.moltiplicatore,1)} al ${f.fasePercento}% a ${fmt(f.distanza,0)}°`;
+/*  in una o due righe (28 novembre 2026): quanto chiede la Luna, e se e' troppo vicina. La soglia del filtro e il suo
+    perche' stanno nella guida e nella Diagnostica. */
 const fraseDellaSogliaLuna=f=>{
   if(!f) return '';
-  const sotto=f.limiteInferiore
-    ?'Il soggetto è sotto la soglia di '+fmt(f.soglia,0)+'°: lì il modello del cielo non è verificato e il danno è sistematico — un gradiente sul campo e luce diffusa nell’ottica, che impilando non si tolgono. Il moltiplicatore è un minimo, e le ore non ricomprano il contrasto. '
-    :'Il soggetto è sopra la soglia di '+fmt(f.soglia,0)+'°: il moltiplicatore è la stima delle ore in più, col fondo che la Luna alza. ';
-  return 'Le ore di questo canale, questa notte, si moltiplicano per '+(f.limiteInferiore?'almeno ':'')+'×'+fmt(f.moltiplicatore,1)+
-    ' — Luna al '+f.fasePercento+'% a '+fmt(f.distanza,0)+'° dal soggetto. '+sotto+
-    'Il canale resta nel piano: decidi tu se riprenderlo o spostarlo. '+
-    (f.filtro?'La soglia viene dal filtro — '+(f.nomeFiltro||f.filtro)+', finestra di '+fmt(f.larghezza,1)+' nm a '+fmt(f.lambda,0)+' nm —: a Luna piena '+fmt(f.piena,0)+'°, e scala con la fase.':'')+
-    (f.congiunto?' Le righe del filtro stanno nello stesso frame e non si separano: vale la soglia più severa, e per Hα+OIII è quella dell’OIII.':'')+
-    ' Il riferimento è '+fmt(f.riferimento,0)+'° per un Hα da 3 nm a Luna piena, '+(f.fonte==='dichiarato'?'dichiarato da te':'proposto dal catalogo')+'.';
+  return 'La Luna ('+f.fasePercento+'%, a '+fmt(f.distanza,0)+'°) chiede '+(f.limiteInferiore?'almeno ':'')+fmt(f.moltiplicatore,1)+
+    ' volte le ore su questo canale.'+
+    (f.limiteInferiore?' È troppo vicina: il chiarore resta anche con più ore, valuta un’altra notte.':'');
 };
 /*  ore e minuti dai pezzi del motore (`oreEMinuti`): l'arrotondamento e' uno solo, ed e' lo stesso che riceve il Ponte */
 const hmDaPezzi=p=>!p?'—':p.ore>0?`${p.ore} h ${String(p.minuti).padStart(2,'0')}′`:`${p.minuti}′`;
@@ -19455,11 +19420,8 @@ function rxPlanHtml(pr,e,dv,t){
         data-tip="${esc(p.nota)}">${esc(p.label)}</button>`).join('\n      ')}
     </div>`;
   const modeNote = PLANMODE==='sessione'
-    ? `Ogni notte è una <b>sessione autonoma</b>: tutti i canali previsti, nelle proporzioni
-       della prescrizione, spostati verso le notti in cui la Luna disturba meno. Se domani piove, stanotte è già
-       un'immagine.`
-    : `I canali si <b>distribuiscono fra le notti</b> secondo la Luna. Rende di più sul progetto
-       intero, ma una singola notte da sola non fa un'immagine.`;
+    ? `Ogni notte ha <b>tutti i canali</b>: se domani piove, hai già un'immagine.`
+    : `I canali si <b>distribuiscono fra le notti</b> secondo la Luna: rende di più, ma una notte da sola non fa un'immagine.`;
   /* PRIMA SI SCEGLIE, POI SI PIANIFICA, IN FONDO SI MANDA (Alessandro, 20 ottobre 2026). Dal 14 settembre le notti
      e il pulsante per N.I.N.A. stavano in cima, e la strategia della posa e il menu delle tecniche sotto. Adesso
      l'ordine e' quello in cui si lavora: la strategia di acquisizione, la tecnica e come escono pose e sub (`strategia`),
@@ -19471,9 +19433,7 @@ function rxPlanHtml(pr,e,dv,t){
     strategia:rxStrategyHtml(expo,dv,pr,panels)+rxExpoHtml(expo,dv,pr,e),
     cuore:head+mosNote+advice+modeSel+rows,
     dettaglio:`<p class="small muted" style="margin:14px 0 8px">${modeNote}
-      Le ore per canale <b>non cambiano</b> in nessuna delle due, né con il numero di notti:
-      cambia solo come si distribuiscono. La posa si decide una volta sul totale del
-      progetto — cambiarla a metà strada vuol dire due set di dark.</p>`,
+      Le ore per canale non cambiano.</p>`,
     nina:dl};
 }
 
@@ -19952,24 +19912,19 @@ function rxExpoHtml(expo,dv,pr,e){
           1800 la frase invecchiava due volte, e il punto non e' mai stato il numero: e' che le pose lunghe si fanno
           sui deboli. */
       'tetto di classe':'Tetto che viene dalla pratica documentata per questa classe, non dal modello: le pose lunghe si fanno su soggetti deboli, non su globulari, ammassi o planetarie brillanti.',
-      'numero minimo di pose':'Sotto questo numero di fotogrammi la reiezione statistica in integrazione non ha materiale su cui lavorare.',
+      'numero minimo di pose':'Sotto questo numero l\'integrazione non scarta bene i difetti.',
       'rischio / montatura':'La posa è al tetto: quello che la montatura dichiara, o la posa massima che hai scritto nei parametri della posa.',
       /*  la perdita dei fotogrammi nel merito (Alessandro, 10 ottobre 2026): il perche' coi numeri del caso */
-      'perdita dei fotogrammi':'Più lunga di così la posa renderebbe meno. Ogni minuto in più toglie ancora un po\' di rumore di lettura, ma un fotogramma lungo si perde più spesso — vento, guida, nuvole —, e con '
-        +Math.round(100*(e.perditaFrame||0))+' fotogrammi persi su 100 a '+e.perditaAllaPosa+' s la perdita costerebbe più di quanto la posa guadagna. Senza contarla la posa sarebbe '
-        +e.posaSenzaPerdita+' s. Il tasso è un\'ipotesi di serie, non una misura: chi perde meno fotogrammi conviene che posi più a lungo, fino al tetto della montatura.',
-      'stella protetta':'Dinamica accorcia la posa fin qui perché la stella alla magnitudine protetta non vada a fondo scala. Non è la montatura né il fondo cielo: è la scelta di Dinamica, e costa fotogrammi in più.',
-      'regola di Equilibrio':'Equilibrio accorcia la posa fin dove costa al massimo un decimo di orologio in più di Resa, e il gradino più corto costerebbe di più. Non è la montatura né il fondo cielo: è la regola di Equilibrio, che prende la robustezza dove è quasi gratis.',
-      'regola di Dinamica':'Dinamica scende di un gradino sotto Equilibrio: il pozzetto si riempie un po\' meno e resta margine per le alte luci dell\'oggetto, con più fotogrammi da rigettare. Sulla luminanza e sulla banda stretta le stelle non si proteggono qui: si prendono dall\'RGB o si attenuano in elaborazione.',
-      'il cielo sommerge la lettura':'Il fondo cielo ha già sommerso il rumore di lettura: oltre questa posa la lettura costerebbe meno dell\'1 % di tempo in più, e una posa più lunga non compra niente — consuma margine nel pozzetto per le alte luci e rischia di più su satelliti, guida e fotogrammi persi. È il criterio di Robin Glover (SharpCap), con l\'1 % di rumore accettato: a questa posa il cielo occupa circa l\'1 % del pozzetto, su qualunque ottica.',
-      'stella protetta, scoperta':'Dinamica è scesa alla posa più corta della scala, '+EXP_GRID[0]+' s, e nemmeno questa salva la stella alla magnitudine protetta: resta scoperta di '+fmt(e.scoperta,2)+' mag. È il meglio che una posa calibrabile può fare; per le stelle più brillanti serve una serie corta a parte.',
+      'perdita dei fotogrammi':'Più lunga renderebbe meno: si perdono più fotogrammi per vento, guida e nuvole. Senza contarli sarebbe '
+        +e.posaSenzaPerdita+' s. La perdita, '+Math.round(100*(e.perditaFrame||0))+' su 100 a '+e.perditaAllaPosa+' s, è un\'ipotesi di serie.',
+      'stella protetta':'Dinamica la accorcia fin qui perché la stella alla magnitudine protetta non saturi.',
+      'regola di Equilibrio':'Equilibrio: un po\' più corta di Resa, al più un decimo di tempo in più.',
+      'regola di Dinamica':'Dinamica: un gradino sotto Equilibrio, per non bruciare le parti brillanti.',
+      'il cielo sommerge la lettura':'Il fondo cielo copre già il rumore di lettura: una posa più lunga non serve.',
+      'stella protetta, scoperta':'Anche alla posa più corta, '+EXP_GRID[0]+' s, la stella protetta satura di '+fmt(e.scoperta,2)+' mag: per le più brillanti serve una serie corta.',
       'il fondo non copre il rumore di lettura':
-        'La posa è al tetto perché il fondo cielo non basta ancora a coprire il '+
-        'rumore di lettura: a questa lunghezza la lettura costa ancora '+Math.round((e.rnCost||0)*100)+
-        '% di tempo totale in più. Non dipende dal rapporto focale — più aperto è il '+
-        'sistema, prima il fondo copre la lettura: a f/8 servirebbe di più, non di meno. '+
-        'Dipende dalla larghezza del filtro sotto questo cielo. Accorciare è legittimo, ma si '+
-        'paga: dimezzare la posa qui costa circa il doppio delle ore.'}[e.binding]||'';
+        'Posa al tetto: il fondo cielo non copre ancora il rumore di lettura, che costa il '+Math.round((e.rnCost||0)*100)+
+        '% di ore in più. Dimezzarla costerebbe circa il doppio delle ore.'}[e.binding]||'';
     const gStar=pr&&pr.alloc?pr.alloc.find(g=>g.id===x.group):null;
     return `<tr><td><b style="color:${RXCOL[x.group]||'var(--fg)'}">${esc(b)}</b>${
       isStarsOnly(gStar,pr)?' <span class="so">solo stelle</span>':''}</td>
@@ -19989,12 +19944,8 @@ function rxExpoHtml(expo,dv,pr,e){
             SUPERIORE della perdita: sta nel tooltip perche' qualifica il numero senza rubargli il posto. */
         e.poseConsegnate!=null&&e.perditaFrame>0
         ? ` <span class="muted" style="font-size:10px" data-tip="${esc(
-            'Il muro delle pose minime conta quelle che arrivano a casa, non quelle scattate: con il '
-            +Math.round(100*e.perditaFrame)+' % di perdita a '+e.perditaAllaPosa+' s, a '+e.sec
-            +' s ne restano circa '+e.poseConsegnate+' su '+e.posePreviste+'. Il tasso è un\'ipotesi di serie, non una misura. '
-            +'E il modello è un limite superiore della perdita — una nuvola lunga rovina '
-            +'un numero di pose che cresce meno che proporzionalmente — quindi le pose in mano sono un minimo e le ore '
-            +'che ne escono un massimo.')}">≈ ${e.poseConsegnate} in mano</span>`
+            'Di '+e.posePreviste+' pose ne arrivano buone circa '+e.poseConsegnate+': perdita stimata del '
+            +Math.round(100*e.perditaFrame)+' % a '+e.perditaAllaPosa+' s, un\'ipotesi di serie.')}">≈ ${e.poseConsegnate} in mano</span>`
         : ''}</td>
       <td><span class="pill ${bcls}" style="font-size:10px" data-tip="${esc(bwhy+(e.maxSubDa
         /*  QUALE DEI TRE GRADINI DECIDE, nel tooltip e non come voce: e' la provenienza applicata al VINCOLO invece
@@ -20024,19 +19975,8 @@ function rxExpoHtml(expo,dv,pr,e){
         /* `rnCost` NON DECIDE NIENTE (regia, 16 settembre 2026): e' mostrato, e sceglie soltanto fra due etichette del
            vincolo che il costo del tetto tratta allo stesso modo. Non conta il buio, e lo si dichiara qui; le ore il buio
            lo contano, e la frase del tetto accanto e' fatta con la loro varianza. */
-        const tip='Il fondo cielo qui vale '+e.sky.toExponential(2)+' e⁻/px/s e in '+e.sec+' s '+
-          'accumula '+(swamp!=null?fmt(swamp,1)+' volte':'poco più di una volta')+' la varianza del rumore '+
-          'di lettura. Quello che resta scoperto lo paghi in tempo: '+Math.round(c*100)+'% di ore in più '+
-          'per arrivare allo stesso risultato di una posa infinitamente lunga.\n\n'+
-          'È un conto di solo fondo e lettura, senza il buio del sensore, e non decide niente: è un’indicazione. '+
-          'Le ore contano anche il buio, e la frase del tetto qui accanto è fatta con la loro varianza.\n\n'+
-          'Non dipende dal rapporto focale nel verso che sembra: il fondo per pixel vale pixel²/F², '+
-          'quindi più APERTO è il sistema, prima il fondo copre la lettura. A f/8 con lo stesso '+
-          'filtro servirebbe una posa più lunga, non più corta. Quello che comanda è la '+
-          'larghezza del filtro sotto questo cielo: in banda larga sullo stesso tubo la posa scende '+
-          'a poche decine di secondi.\n\n'+
-          'Accorciare è legittimo e a volte giusto — vento, guida incerta, inseguimento senza '+
-          'autoguida — ma si paga, e qui sai quanto.';
+        /*  in una riga (28 novembre 2026); fondo, varianza e rapporto focale stanno nella guida */
+        const tip='Con questa posa il rumore di lettura costa il '+Math.round(c*100)+'% di ore in più rispetto a una posa lunghissima: un conto senza il buio del sensore, e non decide niente.';
         const cls=c>0.5?'p-warn':c>0.15?'p-dim':'p-ok';
         return `<span class="pill ${cls}" style="font-size:10px" data-tip="${esc(tip)}">`+
                `la lettura costa +${Math.round(c*100)}%</span>`+
@@ -20044,10 +19984,8 @@ function rxExpoHtml(expo,dv,pr,e){
       })()}</td>
       <td class="muted">saturano le stelle più brillanti di V ${fmt(e.magSafe,1)}${(ip=>ip&&ip.seeing!=null?
         ` <span class="pill p-dim" style="font-size:10px" data-tip="${esc(
-          'La posa si decide su un\'ipotesi dichiarata: cielo di riferimento '+fmt(ip.seeing,1)+'″ e la guida caratteristica '+
-          'di questa montatura, '+fmt(ip.rms,2)+'″ (stelle da '+fmt(e.fwhm,2)+'″). '+POSA_SUL_RIFERIMENTO.it+
-          (ip.rmsNoto===false?' L\'RMS di questa montatura non è nel catalogo: si assume '+fmt(ip.rms,2)+'″, il riferimento del motore. Nella posa '+
-          'è un\'ipotesi prudente — stella più concentrata, satura prima —; nel punteggio della montatura è generosa.':''))}">sul cielo di riferimento</span>`
+          'Calcolata su stelle da '+fmt(e.fwhm,2)+'″: seeing '+fmt(ip.seeing,1)+'″ e guida '+fmt(ip.rms,2)+'″.'+
+          (ip.rmsNoto===false?' La guida di questa montatura non è nota: si assume '+fmt(ip.rms,2)+'″.':''))}">sul cielo di riferimento</span>`
         :'')(e.ipotesi)}</td></tr>`;
   }).join('');
   const h=expo.__hdr;
@@ -21438,7 +21376,7 @@ function resetCap(){ NINACAP=Object.assign({},CAP_DEF);
    scritto due volte. */
 const CANALI_FILTRO=Object.keys(NINA_FILTER);
 const CAP_LBL={raffredda:['camera raffreddata','Se la camera non raffredda, le istruzioni di raffreddamento e riscaldamento non hanno nulla da comandare e non vengono scritte.'],
-  ruota:['ruota portafiltri','Se cambi i filtri a mano, in un cassetto, scegli in N.I.N.A. come ruota la «Manual Filter Wheel» coi nomi dei tuoi filtri e tieni accesa questa casella: a ogni cambio N.I.N.A. si ferma e chiede il filtro giusto. Spenta, il cambio filtro non si scrive, e se la notte ha più filtri la sequenza si ferma prima di ogni cambio. Spenta anche per un filtro avvitato che non cambi mai.'],
+  ruota:['ruota portafiltri','Se cambi i filtri a mano, scegli in N.I.N.A. come ruota la «Manual Filter Wheel» e tienila accesa: N.I.N.A. ti chiede il filtro a ogni cambio.'],
   focheggiatore:['focheggiatore motorizzato','Comanda la voce «esegui autofocus» all\u2019inizio del target.'],
   guida:['autoguida','Comanda «inizia l\u2019autoguida» e il dithering fra le pose: senza guida non c\u2019\u00e8 niente da spostare.'],
   rotatore:['rotatore','Con il rotatore la centratura porta anche l\u2019angolo di posizione. Prima veniva dedotto dall\u2019angolo scelto, che \u00e8 un indizio, non una capacit\u00e0.'],
@@ -22197,7 +22135,7 @@ function renderCartellaNina(){
   const b=$('cartellaNina'); if(!b) return;
   if(FINESTRE_MODERNE_NEGATE){ b.innerHTML='<span class="muted">Questo browser apre la finestra ma non lascia leggere i file: i caricamenti si aprono con la finestra di sempre, dove decide lui.</span>'; return; }
   if(!finestreModerne()){ b.innerHTML='<span class="muted">Con questo browser i caricamenti si aprono dove decide lui: la cartella di N.I.N.A. si indica su Edge o Chrome.</span>'; return; }
-  const spiega='Ogni caricamento — l’orizzonte, i light, una copia, la tua sequenza — si apre in questa cartella, e da lì scegli la sottocartella. Di serie N.I.N.A. salva nei Documenti, in «N.I.N.A»: il browser non apre un percorso scritto, quindi la cartella si indica una volta e lui se la ricorda.';
+  const spiega='I caricamenti si aprono qui. Indica una volta la cartella di N.I.N.A.';
   b.innerHTML=CARTELLA_NINA
     ? `I caricamenti si aprono in <b data-tip="${esc(spiega)}">«${esc(CARTELLA_NINA.name)}»</b>.
        <button class="chip" onclick="indicaCartellaNina()" data-tip="Scegli un’altra cartella da cui partono i caricamenti.">Cambia…</button>
