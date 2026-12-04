@@ -1607,6 +1607,7 @@ td.archcell{max-width:120px}
           <label class="f" style="min-width:auto">&nbsp;
             <button class="fn fn-cfg" id="btnSqm" data-tip="Ricalcola l'SQM dalle coordinate con il modello. Serve dopo aver messo un valore a mano, per tornare alla stima.">Ristima</button></label>
           <label class="f">Orizzonte min °<input type="number" id="hor" step="1"></label>
+          <label class="f" data-tip="Un balcone o una gronda sopra di te: sopra questa altezza non vedi. Vuoto: nessun limite.">Sopra non vedo °<input type="number" id="altMax" step="1" min="1" max="89"></label>
           <label class="f">Notti utili %<input type="number" id="cnf" step="5"></label>
           <label class="f">Data<input type="date" id="date"></label>
         </div>
@@ -6976,6 +6977,20 @@ const firmaOrizzonte=site=>{
   if(!Array.isArray(p)||p.length<2) return 'piatto';
   return p.length+':'+p.map(x=>Array.isArray(x)?(+x[0]).toFixed(1)+','+(+x[1]).toFixed(2):'?').join('|');
 };
+/*  L'ALTEZZA MASSIMA DEL SITO (4 dicembre 2026, Alessandro, dal terrazzo di Milano: «Dal mio terrazzo non vedo lo zenit
+    e AIS invece continua a offrirmi oggetti allo zenit»; sopra c'e' il balcone del piano di sopra, e «vedo magari
+    qualcosa da circa 75 gradi a scendere»). L'orizzonte dice solo «sotto di qui non vedo»: un balcone o una gronda
+    sopra la testa dicono «sopra di qui non vedo», e nessun profilo lo puo' scrivere — nemmeno quello di N.I.N.A.
+    `site.altezzaMassima`, in gradi, vale in ogni direzione: dove il palazzo chiude, lo chiude gia' l'orizzonte a 90°.
+    Vuota, zero, 90 o piu' vuol dire nessun limite, e il conto e' quello di sempre. La usano le due scansioni della
+    notte, `nightWindows` ed `evaluate`: una posa sopra il limite e' fuori come una sotto l'orizzonte. Sorvegliato da
+    tools/gate-altezza-massima.js. */
+const soffittoDi=site=>{
+  const v=site?site.altezzaMassima:null;
+  if(v==null||String(v).trim()==='') return Infinity;
+  const n=+v;
+  return isFinite(n)&&n>0&&n<90?n:Infinity;
+};
 
 /* QUANTE ORE QUEL SOGGETTO TI CONCEDE IN UN ANNO.
    ═══════════════════════════════════════════════════════════════════════
@@ -7079,7 +7094,7 @@ function nightWindows(tg,site,start,count,opts){
       mai fare. Misurato: la stessa identica domanda dava 22,0 h da sola e 7,4 h dopo
       una richiesta con horizonDays=1, senza un errore che lo dicesse.               */
   const key=[tg.id||tg.names&&tg.names[0],tg.ra_deg,tg.dec_deg,tg.archetype,
-             site.lat,site.lon,site.sqm,site.horizonMin,firmaOrizzonte(site),
+             site.lat,site.lon,site.sqm,site.horizonMin,firmaOrizzonte(site),soffittoDi(site),
              s0.getFullYear(),s0.getMonth(),s0.getDate(),count,overhead,minNight,maxScan,o.suMatrice?'matrice':'',
              daAdesso!=null?'da'+daAdesso:''].join('|');
   if(_nwCache[key]) return _nwCache[key];
@@ -7101,6 +7116,7 @@ function nightWindows(tg,site,start,count,opts){
   const oriz=orizzonteDi(site);
   const quotaPreferita=floors[critBand]??30;      // solo per colorare, mai per tagliare
   const floor=az=>Math.max(LIMITE_OPERATIVO(), oriz(az));
+  const tetto=soffittoDi(site);                   // l'altezza massima del sito: sopra, fuori come sotto l'orizzonte
   /* Il generatore delle date civili da provare. Prima era `base + k*86400000`, che
      attraverso il cambio dell'ora legale sposta l'orologio locale di un'ora: non
      bastava a cambiare il giorno, ma è aritmetica sul tempo dove serviva aritmetica
@@ -7123,7 +7139,7 @@ function nightWindows(tg,site,start,count,opts){
       const a=altaz(tg.ra_deg,tg.dec_deg,site.lat,lst);
       if(a.alt>maxAlt){ maxAlt=a.alt; azMax=a.az; }
       if(t<inizio) continue;
-      if(a.alt<floor(a.az)) continue;
+      if(a.alt<floor(a.az)||a.alt>tetto) continue;
       up+=step/3600000; if(!first) first=new Date(t); last=new Date(t+step);
       /* ORE DI OROLOGIO e ORE EQUIVALENTI, e non sono la stessa cosa. Le prime le
          hai davvero e servono al piano; le seconde dicono quanto quel tempo vale
@@ -13020,6 +13036,7 @@ function evaluate(tg,dv,site,np,state,cov){
      distingue le ore BUONE da quelle utilizzabili-ma-basse, e serve a colorare la
      finestra della notte. Quanto valgano davvero lo dice l'air mass, non lei. */
   const sogliaAz=az=>Math.max(LIMITE_OPERATIVO(), orizE(az));
+  const tettoE=soffittoDi(site);                  // l'altezza massima del sito, come in nightWindows
   const quotaPreferita=floors[critBand]??30;
 
   // campionamento della notte
@@ -13045,7 +13062,7 @@ function evaluate(tg,dv,site,np,state,cov){
       /* Tre livelli, e solo lo zero taglia: 2 = sopra la quota preferita del canale,
          1 = utilizzabile ma piu' basso, 0 = fuori. La differenza fra 2 e 1 colora la
          timeline e non entra in nessun conto. */
-      const dentro = alt>=sogliaAz(az);
+      const dentro = alt>=sogliaAz(az) && alt<=tettoE;
       const lvl = !dentro ? 0 : (alt>=quotaPreferita ? 2 : 1);
       if(dentro){
         const q=oreEquivalenti(alt);
@@ -14454,7 +14471,7 @@ function start(){
   });
   $('btnGear').onclick=()=>openGearManager();
   $('btnBancoNina').onclick=leggiBancoNina;
-  ['sqm','hor','cnf'].forEach(id=>
+  ['sqm','hor','altMax','cnf'].forEach(id=>
     $(id).addEventListener('input',()=>{
       if(id==='sqm') $('sqm').dataset.src='manuale';
       // mettere le mani sul cielo o sulle coordinate e' una scelta: il default cade
@@ -15317,6 +15334,9 @@ function readSite(){
   SITE={lat:+$('lat').value,lon:+$('lon').value,sqm:+$('sqm').value,
         seeing:completo.sito.seeing,seeingAssunto:!!completo.sito.seeingAssunto,
         horizonMin:hor,clearFrac:completo.sito.clearFrac,parziale:completo.parziale};
+  /* l'altezza massima del sito (4 dicembre 2026): il campo «Sopra non vedo», vuoto nessun limite (`soffittoDi`) */
+  const am=scritto('altMax');
+  SITE.altezzaMassima=am!=null&&am>0&&am<90?am:null;
   if(Array.isArray(prec)&&minProf!=null&&Math.abs(hor-minProf)<1e-6){ SITE.orizzonte=prec; SITE.orizzonteFonte=precFonte||null; }
   ricordaIlSitoPersonale();
 }
@@ -15878,6 +15898,7 @@ function applySite(s){
   // il seeing e' una proprieta' del sito, l'RMS della montatura
   $('see').value=s.seeing!=null?s.seeing:2.0;
   $('hor').value=s.horizonMin;
+  $('altMax').value=s.altezzaMassima!=null?s.altezzaMassima:'';
   /* Il profilo entra QUI, prima che `readSite` ricostruisca SITE dai campi: e'
      l'unico dato del sito che nessun campo puo' contenere. */
   SITE=Object.assign({},SITE||{},{orizzonte:Array.isArray(s.orizzonte)?s.orizzonte:null,
@@ -15925,7 +15946,7 @@ const SITO_PERSONALE_KEY='ap_sito_personale';
 function ricordaIlSitoPersonale(){
   const sel=$('site'); if(!sel||sel.value!=='__custom') return;
   const v={lat:$('lat').value,lon:$('lon').value,sqm:$('sqm').value,fonteSqm:$('sqm').dataset.src||null,see:$('see').value,
-    hor:$('hor').value,cnf:$('cnf').value,orizzonte:SITE&&Array.isArray(SITE.orizzonte)?SITE.orizzonte:null,
+    hor:$('hor').value,altMax:$('altMax').value,cnf:$('cnf').value,orizzonte:SITE&&Array.isArray(SITE.orizzonte)?SITE.orizzonte:null,
     orizzonteFonte:SITE&&Array.isArray(SITE.orizzonte)?(SITE.orizzonteFonte||null):null,assunto:!!SITE_DEFAULT};
   persistPick('__custom');
   try{ localStorage.setItem(SITO_PERSONALE_KEY,JSON.stringify(v)); }catch(e){}
@@ -15934,7 +15955,7 @@ const loadSitoPersonale=()=>{ try{ const v=JSON.parse(localStorage.getItem(SITO_
   return v&&String(v.lat).trim()!==''&&String(v.lon).trim()!==''&&isFinite(+v.lat)&&isFinite(+v.lon)?v:null; }catch(e){ return null; } };
 function applicaSitoPersonale(v){
   $('lat').value=v.lat; $('lon').value=v.lon; $('sqm').value=v.sqm; $('sqm').dataset.src=v.fonteSqm||'stima';
-  $('see').value=v.see; $('hor').value=v.hor; $('cnf').value=v.cnf;
+  $('see').value=v.see; $('hor').value=v.hor; $('altMax').value=v.altMax!=null?v.altMax:''; $('cnf').value=v.cnf;
   SITE=Object.assign({},SITE||{},{orizzonte:Array.isArray(v.orizzonte)?v.orizzonte:null,
     orizzonteFonte:Array.isArray(v.orizzonte)?(v.orizzonteFonte||null):null});
   $('site').value='__custom'; syncRms(); readSite();
@@ -16017,9 +16038,13 @@ function renderOrizzonte(){
       Se il tuo orizzonte cambia con la direzione, carica il suo file (quello di N.I.N.A., righe con azimut e altezza) o leggi il
       banco da N.I.N.A. in Strumentazione.`;
   }
+  /* l'altezza massima (4 dicembre 2026): detta in una frase e disegnata, in grigio dall'alto fino al limite */
+  const tetto=soffittoDi(SITE), conTetto=isFinite(tetto);
+  if(conTetto) uso+=` Sopra i ${gradi(tetto)} non vedi (campo «Sopra non vedo»): quelle ore non contano.`;
   const y=a=>perLaMacchina(90-Math.max(-5,Math.min(90,a)),2), curva=[];
   for(let z=0;z<=360;z+=2) curva.push([z,f(z)]);
-  const coperto='M0,95 '+curva.map(([z,a])=>'L'+z+','+y(a)).join(' ')+' L360,95 Z';
+  const coperto='M0,95 '+curva.map(([z,a])=>'L'+z+','+y(a)).join(' ')+' L360,95 Z'+
+    (conTetto?` M0,0 L360,0 L360,${y(tetto)} L0,${y(tetto)} Z`:'');
   const soglia=curva.map(([z,a],i)=>(i?'L':'M')+z+','+y(Math.max(lim,a))).join(' ');
   const riga=a=>`<line x1="0" x2="360" y1="${y(a)}" y2="${y(a)}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   box.innerHTML=`<div class="oz-t"><b>Orizzonte</b><span class="pill ${p?'p-ok':'p-dim'}">${p?'per azimut':'piatto'}</span>
@@ -16052,6 +16077,7 @@ function saveSite(){
   const id='u_'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,20)+'_'+Date.now().toString(36).slice(-4);
   SITES.push({id,name,lat:SITE.lat,lon:SITE.lon,sqm:SITE.sqm,seeing:SITE.seeing,
     horizonMin:SITE.horizonMin,orizzonte:SITE.orizzonte||null,orizzonteFonte:SITE.orizzonte?(SITE.orizzonteFonte||null):null,clearFrac:SITE.clearFrac,
+    altezzaMassima:SITE.altezzaMassima!=null?SITE.altezzaMassima:null,
     sqm_manual:$('sqm').dataset.src==='manuale'});
   persistSites(); renderSiteSelect(); $('site').value=id;
   SITE_DEFAULT=false; persistPick(id);
@@ -16586,7 +16612,7 @@ function riquadroHtml(x,c,basso){
       (luna?' '+fraseDellaSogliaLuna(e.penalizzazioneLunare):'')+(il?' La luce artificiale toglie il '+il+'%.':''))}">→ ${fmt(e.critHeff,1)} h</span></span>`:'';
   const lunaN=lunaDellaListaNotte(np);
   const tipNotte=t0&&t1
-    ? `Buio ${oraDellaNotte(t0)} – alba ${oraDellaNotte(t1)}. Verde-azzurro: sopra ${fmt(e.quotaPreferita,0)}°; in ambra: più basso; tratteggiata quando è sotto il tuo orizzonte.`+
+    ? `Buio ${oraDellaNotte(t0)} – alba ${oraDellaNotte(t1)}. Verde-azzurro: sopra ${fmt(e.quotaPreferita,0)}°; in ambra: più basso; tratteggiata quando è sotto il tuo orizzonte${isFinite(soffittoDi(SITE))?' o sopra i '+fmt(soffittoDi(SITE),0)+'°':''}.`+
       (adesso&&e.oreDaAdesso!=null?` Il segno chiaro è adesso, alle ${adesso}: da qui all’alba ${fmt(e.oreDaAdesso,1)} h utili.`:'')+
       fraseDellaLunaNellaNotte(lunaN,e.tg,t0,t1)
     : 'La notte: in questa data non c’è buio astronomico né nautico.';
@@ -16702,7 +16728,7 @@ function bestNightHtml(){
   if(RIQ_SOTTO&&sotto.length) h+=`<div class="bc-sotto-titolo">Stanotte meno di mezz’ora utile</div>`+griglia(sotto.filter(nonLui),true);
   return testaDellAdesso()+testa+h+`<div class="tlkey bc-legenda"><span><i style="background:var(--oiii)"></i>sopra la quota buona del suo canale</span>
     <span><i style="background:var(--warn)"></i>più basso, ma sopra il tuo orizzonte</span>
-    <span><i class="sotto"></i>sotto il tuo orizzonte: non si vede</span>${NP_LISTA&&NP_LISTA.da!=null?'<span><i class="ora"></i>adesso</span>':''}
+    <span><i class="sotto"></i>sotto il tuo orizzonte${isFinite(soffittoDi(SITE))?' o sopra i '+fmt(soffittoDi(SITE),0)+'°':''}: non si vede</span>${NP_LISTA&&NP_LISTA.da!=null?'<span><i class="ora"></i>adesso</span>':''}
     <span data-tip="La fascia chiara sopra la barra è la Luna: più è chiara, più la Luna è piena."><i class="luna"></i>Luna</span>
     <span class="muted">La barra di ogni riquadro è la notte, dal buio all’alba.</span></div>`;
 }
