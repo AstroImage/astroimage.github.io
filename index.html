@@ -42,6 +42,9 @@
      dirlo. E' piu' saturo e piu' scuro, cosi' il testo bianco ci sta sopra con un
      contrasto di 4.6:1 invece di 3.5. */
   --go:#e5261a; --go-rgb:229,38,26; --go-fg:#ffffff;
+  /* «Scheda» accanto a «Prescrivi», sopra la miniatura, e verde (Alessandro, 4 dicembre 2026). Il testo e' scuro: il
+     bianco sul verde non si legge. */
+  --scheda:#3fb950; --scheda-rgb:63,185,80; --scheda-fg:#06140a;
 
   /* Il colore come LINGUAGGIO, non come decorazione: una funzione, un colore, in
      tutta l'app. Chi impara che il viola e' la configurazione lo sa anche nella
@@ -78,6 +81,8 @@ html[data-night="1"]{
      altro pieno della modalita' notte: un testo bianco su un tasto grande, al buio,
      e' la sola cosa che rovina davvero mezz'ora di adattamento. */
   --go:#ff2a1a; --go-rgb:255,42,26; --go-fg:#1a0000;
+  /* al buio niente verde: «Scheda» e' un rosso spento, che accanto a «Prescrivi» stacca per saturazione */
+  --scheda:#c05a5a; --scheda-rgb:192,90,90; --scheda-fg:#1a0000;
   /* Il linguaggio dei colori vale anche di notte, ma non a scapito dell'occhio:
      le stesse cinque funzioni restano distinguibili dentro la gamma del rosso.
      Un verde o un viola pieni qui vanificherebbero mezz'ora di adattamento. */
@@ -914,7 +919,21 @@ td.archcell{max-width:120px}
 .imp-n{align-self:stretch;font-size:11px;color:var(--dim);line-height:1.35;overflow-wrap:anywhere}
 .hero-imp .imp.avviso{border-color:var(--giallo)}
 .hero-imp .imp.avviso .imp-k,.hero-imp .imp.avviso .imp-v,.hero-imp .imp.avviso .imp-n{color:var(--giallo)}
-.hero-prev{flex:0 0 268px;margin:0;position:relative;border-radius:var(--radius-lg);
+/* la colonna della miniatura: sopra, «Prescrivi» e «Scheda» divisi a meta' (4 dicembre 2026); senza oggetto resta solo
+   «Prescrivi», largo quanto la colonna */
+.hero-side{flex:0 0 268px;min-width:0;display:flex;flex-direction:column;gap:var(--s3)}
+.hero-azioni{display:flex;gap:var(--s3)}
+.hero-azioni > button{flex:1 1 0;min-width:0}
+.hero-azioni > button[hidden]{display:none}
+.hero-azioni .hero-go{min-height:46px;min-width:0;padding:0 var(--s3);font-size:15px;align-self:auto}
+.hero-scheda{font:inherit;font-size:15px;font-weight:700;letter-spacing:.02em;min-height:46px;padding:0 var(--s3);
+  border-radius:var(--radius);cursor:pointer;background:var(--scheda);border:1px solid var(--scheda);color:var(--scheda-fg);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 3px rgba(var(--scheda-rgb),.24),0 6px 18px rgba(var(--scheda-rgb),.24),
+    var(--elev)}
+.hero-scheda:hover{filter:brightness(1.08)}
+.hero-scheda:active{filter:brightness(.94)}
+.hero-scheda:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hero-prev{margin:0;position:relative;border-radius:var(--radius-lg);
   overflow:hidden;border:1px solid var(--line);background:var(--sunken)}
 .hero-prev img{display:block;width:100%;height:auto;background:var(--bg3)}
 .hero-prev figcaption{position:absolute;left:0;right:0;bottom:0;
@@ -933,7 +952,7 @@ td.archcell{max-width:120px}
 .hero-prev .pv-off{display:flex;align-items:center;justify-content:center;text-align:center;
   min-height:120px;padding:16px;font-size:11.5px;line-height:1.5;color:var(--dim2)}
 @media (hover:none){ .hero-prev .pv-cue{opacity:1} }
-@media (max-width:720px){ .hero-prev{flex:1 1 100%} }
+@media (max-width:720px){ .hero-side{flex:1 1 100%} .hero-azioni .hero-go,.hero-azioni .hero-scheda{min-height:48px} }
 
 /* le tecniche di ripresa nella Strategia (17 novembre 2026): il riquadro di Risultati, spostato; vuoto senza oggetto */
 .hero-tecniche:empty{display:none}
@@ -1469,7 +1488,17 @@ td.archcell{max-width:120px}
                  l'etichetta; le riempie `mostraLeImpostazioni`. -->
             <div class="hero-imp" id="rxImpostazioni" role="group" aria-label="Le impostazioni che decidono queste ore" hidden></div>
             </div>
-            <figure class="hero-prev" id="rxPrev" hidden></figure>
+            <!-- «PRESCRIVI» E «SCHEDA» SOPRA LA MINIATURA (Alessandro, 4 dicembre 2026: «I tasti PRESCRIVI E SCHEDA devono
+                 essere spostati sopra la miniatura dell'oggetto»). Stanno nello spazio che la miniatura lasciava vuoto,
+                 accanto all'oggetto che si e' appena scelto. «Scheda» resta anche nel riepilogo, per le altre sezioni. -->
+            <div class="hero-side">
+              <div class="hero-azioni">
+                <button class="hero-go" id="rxGo">Prescrivi</button>
+                <button type="button" class="hero-scheda" id="rxScheda" hidden
+                  data-tip="La scheda dell'oggetto: com'è fatto, le tecniche e l'inquadratura.">Scheda</button>
+              </div>
+              <figure class="hero-prev" id="rxPrev" hidden></figure>
+            </div>
           </div>
           <!-- LA TECNICA DI RIPRESA STA QUI (17 novembre 2026, Alessandro: «la strategia di ripresa deve passare dal tab
                Risultati al tab Strategia al posto dei tasti di Come riprendere … si notera' immediatamente il cambio di
@@ -1500,7 +1529,6 @@ td.archcell{max-width:120px}
               <div class="ha-v" id="rxHours">&mdash;</div>
               <div class="ha-n" id="rxNeed">scegli un oggetto</div>
             </div>
-            <button class="hero-go" id="rxGo">Prescrivi</button>
           </div>
         </div>
       </div>
@@ -14332,6 +14360,7 @@ function start(){
      risposta, non un modulo da compilare. */
   loadRx();
   $('rxGo').onclick=()=>{ persistRx(); refresh(); go('risultati'); };
+  $('rxScheda').onclick=()=>{ if(RXTG) rxOpenSheet(RXTG.id); };
   $('rxTarget').addEventListener('change',()=>{ persistRx(); refresh(); });
   $('rxHours').addEventListener('change',()=>{ persistRx(); refresh(); });
   /* La strategia della posa si sceglie dalle tre schede in Risultati (`setStrat`); lo stato e' RXSTRAT, ricordato.
@@ -17423,6 +17452,7 @@ const TERZA_COPIA_DELLA_MINIATURA='https://archive.stsci.edu/cgi-bin/dss_search'
 const LATO_DELLA_TERZA_COPIA=60;   // primi d'arco: oltre, la GIF a risoluzione piena supera i 6,5 MB
 let _pvKey=null;
 function renderPreview(t,dv){
+  const sch=$('rxScheda'); if(sch) sch.hidden=!t;   // «Scheda» sopra la miniatura, solo con un oggetto
   const box=$('rxPrev'); if(!box) return;
   if(!t||t.ra_deg==null||t.dec_deg==null){ box.hidden=true; box.innerHTML=''; _pvKey=null; return; }
   /* Il campo inquadrato, con un margine perche' l'oggetto non tocchi il bordo:
