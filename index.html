@@ -583,9 +583,12 @@ td{padding:11px 10px;border-bottom:1px solid var(--line2);vertical-align:middle}
 .tlkey{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:var(--s3)}
 .tlkey i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 
-/* ---- schede modali: restano per il dettaglio oggetto e i moduli ---- */
-.sheet{position:fixed;inset:0;background:rgba(2,5,10,.78);z-index:100;display:none;
-  overflow-y:auto;padding:var(--s6) var(--s3);backdrop-filter:blur(2px)}
+/* ---- schede modali: restano per il dettaglio oggetto e i moduli ----
+   Niente sfocatura dietro la scheda (4 dicembre 2026): sul Minix, con la grafica integrata, la scheda lampeggiava a
+   ogni scatto della rotellina, perche' la sfocatura di tutto lo schermo si rifaceva a ogni scatto. Lo sfondo piu' scuro,
+   .88 invece di .78, fa lo stesso lavoro. */
+.sheet{position:fixed;inset:0;background:rgba(2,5,10,.88);z-index:100;display:none;
+  overflow-y:auto;padding:var(--s6) var(--s3)}
 .sheet.on{display:block}
 .sheetbox{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius-lg);padding:var(--s6);box-shadow:var(--elev)}
