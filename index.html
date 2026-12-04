@@ -11510,7 +11510,8 @@ function giriDellaNotte(m,opts){
     - «Salva sequenza» solo quando chi chiama conosce la cartella delle sequenze del profilo di N.I.N.A.: senza il banco
       letto da N.I.N.A. resta fuori («Sì, lasciala fuori»), e la sequenza la salva chi riprende.
     Senza giro — «esposizione in serie», «ottimizza sul progetto», senza ruota, con la ruota manuale, una notte vuota — il
-    modello resta quello di oggi con `ciclo.ciclo` falso e il perche', e `ninaRender` scrive il file di oggi byte per byte.
+    modello resta quello di oggi con `ciclo.ciclo` falso e il perche', e `ninaRender` scrive il file di oggi; dal 4
+    dicembre 2026, col focheggiatore, con l'autofocus sulla temperatura e sull'HFR come il giro.
     La ruota manuale («Manual Filter Wheel» di N.I.N.A.) e' come nessuna ruota: a ogni cambio N.I.N.A. si ferma e chiede il
     filtro, e i giri moltiplicherebbero i cambi a mano (Alessandro, 21 novembre 2026: «Sì, in serie»). Il motore non la
     vede, perche' e' del profilo di N.I.N.A.: la dice chi chiama, con `ruotaManuale`.
@@ -11534,21 +11535,38 @@ const MODI_DI_ESPOSIZIONE=[
    nota:'Un filtro dopo l’altro, una sequenza per notte: gli stessi contenitori e le stesse istruzioni di prima.'},
 ];
 const ESPOSIZIONE_DI_SERIE='ciclica';
+/*  L'AUTOFOCUS DOPO IL CAMBIO FILTRO, QUANDO MANCANO GLI OFFSET (4 dicembre 2026, Alessandro: «Aggiungi autofocus dopo
+    cambio filtro quando manca offset»). Il 21 novembre il giro l'aveva tolto: il fuoco lo tengono gli offset dei filtri,
+    e un autofocus a ogni cambio costa. Ma senza offset il filtro dopo il cambio resta col fuoco del filtro di prima, e
+    l'autofocus sull'HFR, con l'andamento per filtro, confronta ogni filtro solo con se stesso: un filtro mai messo a fuoco
+    non lo fa scattare. Misurato sul Minix la notte del 4 dicembre: Askar 71F e ASI 2600MC, l'LPS-P2 col fuoco
+    dell'ULTIMATE, HFR 2,45–2,49 contro 2,04–2,16, e nessun autofocus.
+    Chi chiama dice `senzaOffset` quando nel profilo di N.I.N.A. gli offset sono tutti a zero o non si vedono. Con la
+    ruota (anche manuale), col focheggiatore e almeno un cambio di filtro nella notte, il modello porta
+    `autofocusDelCambio` coi cambi contati, e `ninaRender` scrive «AF dopo cambio filtro»; a ciclo e in serie. Senza
+    ruota c'e' gia' l'autofocus a ogni cambio a mano (`cambiDiFiltro`). Con gli offset il file e' quello di prima. */
+function conAutofocusDelCambio(r,o){
+  if(!o||!o.senzaOffset||!(r&&r.cap&&r.cap.ruota&&r.cap.focheggiatore)) return r;
+  const c=r.ciclo&&r.ciclo.ciclo?r.ciclo:null;
+  const bl=c?c.giri.flatMap(g=>g.blocchi):(r.blocchi||[]);
+  let cambi=0; for(let i=1;i<bl.length;i++) if(bl[i].filtro!==bl[i-1].filtro) cambi++;
+  return cambi>0?Object.assign({},r,{autofocusDelCambio:{cambi}}):r;
+}
 function modelloDelCiclo(m,opts){
   const o=opts||{};
-  if(o.esposizione==='serie') return Object.assign({},m,{ciclo:{ciclo:false,perche:'serie'}});
-  if(o.ruotaManuale) return Object.assign({},m,{ciclo:{ciclo:false,perche:'ruotaManuale'}});
+  if(o.esposizione==='serie') return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:'serie'}}),o);
+  if(o.ruotaManuale) return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:'ruotaManuale'}}),o);
   const g=giriDellaNotte(m,{politica:o.politica});
-  if(!g.ciclo) return Object.assign({},m,{ciclo:{ciclo:false,perche:g.perche}});
+  if(!g.ciclo) return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:g.perche}}),o);
   /*  il percorso intero sulla macchina di N.I.N.A.: la cartella del profilo e il nome della sequenza, coi caratteri che
       Windows non accetta in un nome di file tolti */
   const cartella=typeof o.cartellaSequenze==='string'&&o.cartellaSequenze.trim()?o.cartellaSequenze.trim():null;
   const nomeFile=String(m.nome||(m.bersaglio&&m.bersaglio.nome)||'sequenza').replace(/[<>:\x22\/\\|?*\u0000-\u001f]/g,' ')
     .replace(/\s+/g,' ').trim()+'.json';
-  return Object.assign({},m,{ciclo:Object.assign({},g,{
+  return conAutofocusDelCambio(Object.assign({},m,{ciclo:Object.assign({},g,{
     inizio:'crepuscolo astronomico', fine:'alba astronomica', orizzonte:!!o.orizzonte,
     autofocus:(m.cap&&m.cap.focheggiatore)?Object.assign({},AUTOFOCUS_DEL_GIRO):null,
-    salva:cartella?cartella.replace(/[\\/]+$/,'')+'\\'+nomeFile:null})});
+    salva:cartella?cartella.replace(/[\\/]+$/,'')+'\\'+nomeFile:null})}),o);
 }
 const NN='NINA.Sequencer', NC='NINA.Core', NA='NINA.Astrometry', SOM='System.ObjectModel';
 const T_ITEM=`System.Collections.ObjectModel.ObservableCollection\`1[[${NN}.SequenceItem.ISequenceItem, ${NN}]], ${SOM}`;
@@ -11784,10 +11802,10 @@ function ninaRender(m){
   mfr.Items=coll(T_ITEM); mfr.Triggers=coll(T_TRIG); mfr.Parent=null;
   mfr.ErrorBehavior=0; mfr.Attempts=1;
   mf.TriggerRunner=mfr;
-  /*  col giro e col focheggiatore, accanto al flip: l'autofocus quando cambia la temperatura e quando sale l'HFR, con la
-      tendenza per filtro. Mai quello a ogni cambio filtro, che nel giro scatterebbe a ogni Smart Exposure: il fuoco fra un
-      filtro e l'altro lo tengono gli offset del profilo, e dove AIS non li vede la pagina lo dice. Il contenitore che
-      esegue l'autofocus ha la forma di quello del dither. */
+  /*  col focheggiatore, accanto al flip: l'autofocus quando cambia la temperatura e quando sale l'HFR, con la
+      tendenza per filtro, a ciclo e in serie. Quello a ogni cambio filtro, che nel giro scatta a ogni Smart Exposure, solo dove mancano gli
+      offset del profilo (`conAutofocusDelCambio`, 4 dicembre 2026): con gli offset il fuoco fra un filtro e l'altro lo
+      tengono loro. Il contenitore che esegue l'autofocus ha la forma di quello del dither. */
   const corridore=()=>{
     const r=seq(`${NN}.Container.SequentialContainer, ${NN}`);
     r.Strategy=strat(); r.Name=null; r.Conditions=coll(T_COND); r.IsExpanded=true;
@@ -11796,18 +11814,32 @@ function ninaRender(m){
     r.Items.$values[0].Parent=ref(r);
     return r;
   };
+  /*  IN SERIE ANCHE (4 dicembre 2026, Alessandro: «anche con gli offset il fuoco automatico dovrebbe essere riproposto
+      sul filtro di riferimento quando cambiano le condizioni di cielo», e «Aggiungili adesso»). Fino a qui il file in
+      serie aveva solo l'autofocus d'inizio: se la notte si raffreddava, il fuoco non si rifaceva. Adesso, col
+      focheggiatore, gli stessi due inneschi del giro con gli stessi valori, `AUTOFOCUS_DEL_GIRO`. */
+  const afDellaNotte=ciclo?ciclo.autofocus:(cap.focheggiatore?Object.assign({},AUTOFOCUS_DEL_GIRO):null);
   const autofocusDelGiro=()=>{
-    const a=ciclo.autofocus;
+    const a=afDellaNotte;
     const tt=seq(`${NN}.Trigger.Autofocus.AutofocusAfterTemperatureChangeTrigger, ${NN}`);
-    tt.AmountExpression=expr(a.temperaturaC); tt.DeltaTExpression=expr(''); tt.Parent=ref(imgC); tt.TriggerRunner=corridore();
-    tt.Amount=a.temperaturaC; tt.DeltaT=0; tt.AmountDefinition=String(a.temperaturaC); tt.DeltaTDefinition='';
+    /* `DeltaT` e' la variazione che N.I.N.A. misura; la salva con lo stesso numero nelle tre forme («0.03» nelle
+       sequenze del Minix). Qui parte da 0, scritto tre volte: con le stringhe vuote `test.js` §7 le vedeva divergere
+       (4 dicembre 2026, quando l'innesco e' entrato anche nel file in serie). */
+    tt.AmountExpression=expr(a.temperaturaC); tt.DeltaTExpression=expr(0); tt.Parent=ref(imgC); tt.TriggerRunner=corridore();
+    tt.Amount=a.temperaturaC; tt.DeltaT=0; tt.AmountDefinition=String(a.temperaturaC); tt.DeltaTDefinition='0';
     const th=seq(`${NN}.Trigger.Autofocus.AutofocusAfterHFRIncreaseTrigger, ${NN}`);
     th.TrendPerFilter=!!a.perFiltro; th.AmountExpression=expr(a.hfrPercento); th.SampleSizeExpression=expr(a.campione);
     th.Parent=ref(imgC); th.TriggerRunner=corridore();
     th.Amount=a.hfrPercento; th.SampleSize=a.campione; th.AmountDefinition=String(a.hfrPercento); th.SampleSizeDefinition=String(a.campione);
     return [tt,th];
   };
-  imgC.Triggers=coll(T_TRIG,ciclo&&ciclo.autofocus?[mf,...autofocusDelGiro()]:[mf]);
+  /* «AF dopo cambio filtro» quando mancano gli offset (`conAutofocusDelCambio`), nella forma di N.I.N.A. 3.3 */
+  const autofocusDelCambio=()=>{
+    const t=seq(`${NN}.Trigger.Autofocus.AutofocusAfterFilterChange, ${NN}`);
+    t.Parent=ref(imgC); t.TriggerRunner=corridore();
+    return t;
+  };
+  imgC.Triggers=coll(T_TRIG,[mf,...(afDellaNotte?autofocusDelGiro():[]),...(m.autofocusDelCambio?[autofocusDelCambio()]:[])]);
   imgC.Parent=ref(dso); imgC.ErrorBehavior=0; imgC.Attempts=1;
   items.push(imgC);
   /*  col giro e con la cartella delle sequenze del profilo: «Salva sequenza» dopo i giri, cosi' la sera dopo si ricarica
@@ -17771,12 +17803,24 @@ function ruotaManuale(P){
     return !!(NINA_ATTIVO&&NINA_ATTIVO.manuale);
   }catch(e){ return false; }
 }
+/*  gli offset dei filtri (4 dicembre 2026), con lo stesso criterio della ruota manuale: dal profilo appena letto quando
+    c'e', se no dalla postazione in uso, se no dall'ultimo profilo visto. `true` ci sono, `false` sono tutti a zero, `null`
+    non si sa. Dove non ci sono o non si sa, la sequenza mette l'autofocus a ogni cambio filtro (`conAutofocusDelCambio`). */
+function offsetDeiFiltri(P){
+  if(P&&P.FilterWheelSettings) return ((P.FilterWheelSettings.FilterWheelFilters)||[]).some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0);
+  try{
+    const v=POSTAZIONI_SPENTE?null:leggiPostazioni(), pz=v&&v.uso&&v.voci[v.uso];
+    if(pz&&typeof pz.offset==='boolean') return pz.offset;
+    if(NINA_ATTIVO&&typeof NINA_ATTIVO.offset==='boolean') return NINA_ATTIVO.offset;
+  }catch(e){}
+  return null;
+}
 const conGiri=()=>!!(RXPLAN&&RXPLAN.pl&&RXPLAN.pl.mode!=='progetto'&&ESPOSIZIONE!=='serie'&&Object.assign({},CAP_DEF,NINACAP).ruota
   &&!ruotaManuale(null));
 function modelloPerNina(nt,sp,P,manuale){
   const ss=P&&P.SequenceSettings;
   return MOTORE.esporta.modelloDelCiclo(sequenceModel.apply(null,argomentiDellaNotte(nt,sp)),{politica:RXPLAN.pl.mode,esposizione:ESPOSIZIONE,
-    ruotaManuale:manuale==null?ruotaManuale(P):!!manuale,
+    ruotaManuale:manuale==null?ruotaManuale(P):!!manuale,senzaOffset:offsetDeiFiltri(P)!==true,
     orizzonte:orizzonteNoto(),cartellaSequenze:ss&&typeof ss.DefaultSequenceFolder==='string'?ss.DefaultSequenceFolder:null});
 }
 /*  Le Smart Exposure di un file di N.I.N.A., nell'ordine del Sequencer: quello che arriva, campo per campo. */
@@ -20414,11 +20458,11 @@ function postazioneDelBanco(b){
   const prima=v.uso&&v.voci[v.uso]?v.voci[v.uso].nome:null;
   if(prima) v.voci[v.uso].chiavi=fotoDellaPostazione();
   if(!v.voci[chi.id]){
-    v.voci[chi.id]={nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale};
+    v.voci[chi.id]={nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset};
     v.uso=chi.id; scriviPostazioni(v); USO_ALL_APERTURA=chi.id; rigaDellaPostazione();
     return {nome:chi.nome,prima,nuova:true};
   }
-  Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale});
+  Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset});
   v.uso=chi.id; scriviPostazioni(v); scriviLaPostazione(v.voci[chi.id].chiavi);
   const scelte=b.filtri.map((f,i)=>f.via==='a_mano'?{i,voce:f.voce}:null).filter(Boolean);
   try{ sessionStorage.setItem(BANCO_DA_APPLICARE,JSON.stringify({grezzo:b.grezzo,scelte,nome:chi.nome,prima})); }catch(e){}
@@ -20670,7 +20714,10 @@ const scriviPostazioni=v=>{ try{ localStorage.setItem(POSTAZIONI_KEY,JSON.string
 const profiloDelDato=P=>P&&P.Id?{id:String(P.Id),nome:String(P.Name||'senza nome'),
   ruota:((P.FilterWheelSettings||{}).FilterWheelFilters||[]).filter(f=>f&&f.Name!=null).map(f=>String(f.Name)),
   /* la «Manual Filter Wheel»: a ogni cambio N.I.N.A. chiede il filtro, e la carta dell'invio dice quante volte */
-  manuale:/manual/i.test(String((P.FilterWheelSettings||{}).Id||''))}:null;
+  manuale:/manual/i.test(String((P.FilterWheelSettings||{}).Id||'')),
+  /* gli offset dei filtri (4 dicembre 2026): almeno uno diverso da zero. Senza, la sequenza mette l'autofocus a ogni
+     cambio filtro (`conAutofocusDelCambio`) */
+  offset:((P.FilterWheelSettings||{}).FilterWheelFilters||[]).some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0)}:null;
 let NINA_ATTIVO=null, USO_ALL_APERTURA=null, ULTIMO_CONTROLLO=0;
 function postazioneVista(P){
   if(POSTAZIONI_SPENTE) return;
@@ -20679,10 +20726,10 @@ function postazioneVista(P){
   const v=leggiPostazioni();
   if(!v){
     const nuova={versione:VERSIONE_DELLA_POSTAZIONE,uso:a.id,voci:{}};
-    nuova.voci[a.id]={nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale};
+    nuova.voci[a.id]={nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale,offset:a.offset};
     scriviPostazioni(nuova); USO_ALL_APERTURA=a.id;
     toast('Le dichiarazioni di adesso sono la postazione del profilo «'+a.nome+'» di N.I.N.A.: ogni profilo avrà la sua.');
-  } else if(v.voci[a.id]){ v.voci[a.id].nome=a.nome; v.voci[a.id].ruota=a.ruota; v.voci[a.id].manuale=a.manuale; scriviPostazioni(v); }
+  } else if(v.voci[a.id]){ v.voci[a.id].nome=a.nome; v.voci[a.id].ruota=a.ruota; v.voci[a.id].manuale=a.manuale; v.voci[a.id].offset=a.offset; scriviPostazioni(v); }
   rigaDellaPostazione();
   apriLaLinea();
 }
@@ -20701,7 +20748,7 @@ function passaAllaPostazione(id){
   let nuova=false;
   if(!v.voci[id]){
     if(!NINA_ATTIVO||NINA_ATTIVO.id!==id) return;
-    v.voci[id]={nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale}; nuova=true;
+    v.voci[id]={nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale,offset:NINA_ATTIVO.offset}; nuova=true;
   }
   v.uso=id; scriviPostazioni(v); scriviLaPostazione(v.voci[id].chiavi);
   try{ sessionStorage.setItem('ap_postazione_locale',JSON.stringify({nome:v.voci[id].nome,nuova})); }catch(e){}
@@ -21097,16 +21144,25 @@ function cartaDellInvio({nome,nt,modello,attivo,pz,altro,dalPonte,manuale,P}){
       non impostati — lo dice («Sì, con l'avviso»);
     - l'orizzonte. N.I.N.A. ferma il giro con l'orizzonte del suo profilo, AIS conta i giri sul suo: se quello del sito
       non viene da N.I.N.A. (`orizzonteFonte`), lo dice. */
+/*  l'autofocus a ogni cambio filtro, quando mancano gli offset (4 dicembre 2026, `conAutofocusDelCambio`): quanti, e come
+    farne a meno. A ciclo sta negli avvisi del giro, in serie da sola. */
+function fraseDellAutofocusDelCambio(m,P){
+  const a=m&&m.autofocusDelCambio; if(!a) return '';
+  return `<div class="warnbox" data-avviso="offset" data-autofocus-cambio="${a.cambi}" style="margin-top:6px">AIS mette l’autofocus a
+    ogni cambio filtro: ${a.cambi} ${a.cambi===1?'cambio':'cambi'} nella notte${m.ciclo&&m.ciclo.ciclo?', in un passaggio dei giri':''}.
+    ${P?'Nel profilo letto adesso gli offset dei filtri sono tutti a zero.':'Gli offset dei filtri non si vedono.'} Con gli offset
+    impostati in N.I.N.A. non serve, e quel tempo va alle pose.</div>`;
+}
 function avvisiDelGiro(m,P){
   const c=m&&m.ciclo&&m.ciclo.ciclo?m.ciclo:null;
-  if(!c) return '';
-  const filtri=(P&&P.FilterWheelSettings&&P.FilterWheelSettings.FilterWheelFilters)||[];
-  const offset=filtri.some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0);
+  if(!c) return fraseDellAutofocusDelCambio(m,P);
+  const offset=offsetDeiFiltri(P)===true;
   const daNina=!!(SITE&&SITE.orizzonteFonte&&SITE.orizzonteFonte.da==='nina');
   const righe=[`<div class="small" data-giro="${c.giri.length}"><b>A ciclo:</b> ${c.giri.length} giri, dal crepuscolo astronomico
     all’alba astronomica${c.orizzonte?', finché l’oggetto è sopra l’orizzonte':''}; N.I.N.A. li ripete finché la notte lo
     permette${c.salva?`, e alla fine salva la sequenza in «${esc(c.salva)}»`:''}.</div>`];
-  if(!offset) righe.push(`<div class="warnbox" data-avviso="offset" style="margin-top:6px">Il giro cambia filtro molte volte e
+  if(m.autofocusDelCambio) righe.push(fraseDellAutofocusDelCambio(m,P));
+  else if(!offset) righe.push(`<div class="warnbox" data-avviso="offset" style="margin-top:6px">Il giro cambia filtro molte volte e
     non fa l’autofocus a ogni cambio: funziona bene con gli offset dei filtri impostati in N.I.N.A., o con filtri parafocali.
     ${P?'Nel profilo letto adesso gli offset dei filtri sono tutti a zero.':'Il profilo di N.I.N.A. non è leggibile, e gli offset non si vedono.'}</div>`);
   if(c.orizzonte&&!daNina) righe.push(`<div class="warnbox" data-avviso="orizzonte" style="margin-top:6px">N.I.N.A. ferma il
