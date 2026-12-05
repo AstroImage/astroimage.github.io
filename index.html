@@ -5416,7 +5416,15 @@ function prescribe(e,hours,dv,panels,opts){
      Senza la dichiarazione sarebbe una sostituzione silenziosa sul percorso di chi non sceglie. */
   const muteDecidibili=muteConGemella||[];
   const dellaScheda=cand.concat(muteDecidibili).filter(c=>!c.r.generata);
-  const perAuto=dellaScheda.length?dellaScheda:cand.concat(muteDecidibili);
+  const perAuto0=dellaScheda.length?dellaScheda:cand.concat(muteDecidibili);
+  /*  LE PLANETARIE SENZA SII NELLA SCELTA AUTOMATICA (5 dicembre 2026, Alessandro: su NGC 1514 «mi hai anche messo il
+      filtro SII per le acquisizioni che per le planetarie non ha senso»; «Il motore non la sceglie mai»). Da Borno,
+      con l'RC8 e la 2600MM, NGC 1514 e M27 prendevano SHO perche' «la piu' ricca che le ore completano», mentre la
+      raccomandata della classe e' HOO. Sulle classi planetarie l'automatico sceglie fra le strade senza SII; le altre
+      restano nel menu e si prendono a mano. Se senza SII non resta niente, resta l'elenco di prima. */
+  const conSII=c=>!!(c&&c.parts&&c.parts.SII);
+  const senzaSII=/^pn_/.test(String(tg.archetype||''))?perAuto0.filter(c=>!conSII(c)):perAuto0;
+  const perAuto=senzaSII.length?senzaSII:perAuto0;
   const completabili=perAuto.filter(c=>hours>=c.ideal-1e-9);
   let auto=completabili.length
     ? completabili.slice().sort(perRicchezza)[0]
@@ -5736,6 +5744,9 @@ function prescribe(e,hours,dv,panels,opts){
           raccomandataAssente,
           roadChoices:scegliibili.map(x=>({id:x.r.id,name:x.r.name,when:x.r.when,
             tecnica:x.r.tecnica||null,generata:!!x.r.generata,raccomandata:!!x.raccomandata,
+            /* se l'automatico puo' prenderla (5 dicembre 2026: sulle planetarie le strade con l'SII no): la tecnica
+               piena della pagina (`tecnicaPiena`) sceglie fra queste, come `prescribe` */
+            nellAutomatico:perAuto.includes(x),
             raccomandataPerche:x.raccomandata?(x.raccomandataPerche||null):null,
             ideal:x.ideal,floor:x.floor,
             /* E il prezzo di progetto accanto a quello per riquadro (ripartenza §10: una scala sola verso il Ponte, e ogni
@@ -11463,6 +11474,13 @@ function sequenceModel(night,plan,tg,dv,site,opts){
     o una nuvola non pesi su un filtro solo. Deciso «Sì, forma B»: la notte del piano divisa in quattro giri, non tutti
     uguali. Un giro uguale ripetuto, arrotondando, cambiava le pose che prescrizione e piano hanno deciso (su M27, con
     2,9 h di finestra, 4 o 5 OIII invece di 7).
+    NEL FILE UN GIRO SOLO (5 dicembre 2026, Alessandro, mostrando la sua sequenza: «questa è una sequenza ciclica […]
+    saranno le condizioni di ciclo che faranno ripetere questa sequenza fin quando scatteranno le condizioni per
+    terminarle. Tu invece mi hai creato delle sequenze infinite tra i vari filtri»). Il contenitore delle riprese si
+    ripete da se' fino all'alba, senza un numero di giri: i quattro giri scritti in fila erano ripetuti a loro volta, e
+    il conto esatto delle pose non teneva comunque. `ninaRender` scrive il primo giro — una Smart Exposure per filtro,
+    con le pose del piano divise per i giri, arrotondate in su — e N.I.N.A. lo ripete. I giri qui restano il conto di
+    quante volte il giro serve alle pose del piano.
     QUI NON SI DECIDE NESSUN NUMERO. Le pose di ogni blocco sono quelle del modello della notte (`sequenceModel`),
     spartite il piu' pari possibile fra i giri; i resti vanno ai primi giri, cosi' se la notte si chiude prima quello
     che si e' gia' preso e' di piu'. Dentro ogni giro l'ordine e' quello del modello, cioe' del piano: il critico apre,
@@ -11530,7 +11548,7 @@ const AUTOFOCUS_DEL_GIRO={temperaturaC:1,hfrPercento:5,campione:10,perFiltro:tru
     prima byte per byte. */
 const MODI_DI_ESPOSIZIONE=[
   {id:'ciclica', label:'esposizione ciclica',
-   nota:'La notte del piano in quattro giri: ogni filtro passa quattro volte, e N.I.N.A. ripete i giri dal crepuscolo astronomico fino all’alba. Una sequenza sola, che vale anche le sere dopo.'},
+   nota:'Un giro con ogni filtro, che N.I.N.A. ripete dal crepuscolo astronomico fino all’alba. Una sequenza sola, che vale anche le sere dopo.'},
   {id:'serie', label:'esposizione in serie',
    nota:'Un filtro dopo l’altro, una sequenza per notte: gli stessi contenitori e le stesse istruzioni di prima.'},
 ];
@@ -11548,8 +11566,10 @@ const ESPOSIZIONE_DI_SERIE='ciclica';
 function conAutofocusDelCambio(r,o){
   if(!o||!o.senzaOffset||!(r&&r.cap&&r.cap.ruota&&r.cap.focheggiatore)) return r;
   const c=r.ciclo&&r.ciclo.ciclo?r.ciclo:null;
-  const bl=c?c.giri.flatMap(g=>g.blocchi):(r.blocchi||[]);
+  /* a ciclo il file ha un giro solo, che N.I.N.A. ripete: i cambi sono quelli del giro, piu' il ritorno al primo filtro */
+  const bl=c?c.giri[0].blocchi:(r.blocchi||[]);
   let cambi=0; for(let i=1;i<bl.length;i++) if(bl[i].filtro!==bl[i-1].filtro) cambi++;
+  if(c&&bl.length>1&&bl[bl.length-1].filtro!==bl[0].filtro) cambi++;
   return cambi>0?Object.assign({},r,{autofocusDelCambio:{cambi}}):r;
 }
 function modelloDelCiclo(m,opts){
@@ -11739,7 +11759,7 @@ function ninaRender(m){
   };
   imgC.Conditions=ciclo?coll(T_COND,condizioniDelGiro()):coll(T_COND); imgC.IsExpanded=true;
   /* col giro, le Smart Exposure dei giri in fila, giro dopo giro, nell'ordine della notte; senza, quelle della notte */
-  const smarts=(ciclo?ciclo.giri.flatMap(g=>g.blocchi):m.blocchi).map(s=>{
+  const smarts=(ciclo?ciclo.giri[0].blocchi:m.blocchi).map(s=>{
     const se=seq(`${NN}.SequenceItem.Imaging.SmartExposure, ${NN}`,
       {ErrorBehavior:0,Attempts:1});
     tre(se,'Iterations',s.n);
@@ -17148,7 +17168,9 @@ function tecnicaPiena(pr){
   const ch=pr&&Array.isArray(pr.roadChoices)?pr.roadChoices.filter(c=>c&&c.progetto&&c.progetto.ideal>0):[];
   if(!ch.length) return null;
   if(pr.roadPicked){ const p=ch.find(c=>c.id===pr.roadRequested); if(p) return p; }
-  const scheda=ch.filter(c=>!c.generata), fra=scheda.length?scheda:ch;
+  /* solo fra quelle che l'automatico puo' prendere (`nellAutomatico`, 5 dicembre 2026: le planetarie senza SII) */
+  const auto=ch.some(c=>c.nellAutomatico===true)?ch.filter(c=>c.nellAutomatico!==false):ch;
+  const scheda=auto.filter(c=>!c.generata), fra=scheda.length?scheda:auto;
   return fra.reduce((a,b)=>b.progetto.ideal>a.progetto.ideal+1e-9?b:a);
 }
 /* LE NOTTI CHE BASTANO, CHIESTE AL MOTORE (17 novembre 2026). Il primo numero di notti per cui la prescrizione completa
@@ -17897,30 +17919,29 @@ function sequenzaPerNinaHtml(){
   if(!se.length) return '';
   const n=x=>Number.isInteger(+x)?String(+x):fmt(+x,1);
   const cella=(k,v)=>`<span class="nsq-c"><i>${k}</i><b>${esc(v)}</b></span>`;
-  /* col giro le righe sono le Smart Exposure dei giri in fila, come nel file; senza, quelle della notte */
+  /* col giro le righe sono le Smart Exposure del giro, come nel file (un giro solo, che N.I.N.A. ripete: 5 dicembre
+     2026); senza, quelle della notte */
   const giri=m.ciclo&&m.ciclo.ciclo?m.ciclo:null;
-  const inFila=giri?giri.giri.flatMap(g=>g.blocchi.map(b=>Object.assign({giro:g.giro},b))):m.blocchi;
+  const inFila=giri?giri.giri[0].blocchi:m.blocchi;
   const righe=se.map((s,i)=>{
     const b=inFila[i]||{};
     /* senza ruota il file non cambia filtro: lo si mette a mano, e la sequenza si ferma a chiederlo */
     const filtro=s.filtro!=null?s.filtro:(b.filtro||'?')+' a mano';
-    return `<div class="nsq-r"${b.ruolo==='nucleo'?' data-ruolo="nucleo"':''}${b.giro?` data-giro="${b.giro}"`:''}><span class="nsq-n">Smart Exposure${b.giro?` <span class="muted">· giro ${b.giro}</span>`:''}${b.ruolo==='nucleo'
+    return `<div class="nsq-r"${b.ruolo==='nucleo'?' data-ruolo="nucleo"':''}><span class="nsq-n">Smart Exposure${b.ruolo==='nucleo'
       ?` <span class="pill p-warn" style="font-size:10px" data-tip="${esc('La serie corta del nucleo, da fondere in HDR con la serie lunga dello stesso filtro.')}">nucleo</span>`:''}</span>`
       +cella('#',n(s.n))+cella('Tempo',n(s.sec)+' s')+cella('Tipo',s.tipo||'—')+cella('Binning',s.bin||'—')
       +cella('Guadagno',s.gain===-1?'della camera':n(s.gain))+cella('Offset',s.offset===-1?'della camera':n(s.offset))
       +cella('Filtro',filtro)+(s.dither!=null?cella('Dither ogni # fotogrammi',n(s.dither)):'')+'</div>';
   }).join('');
-  const quanteVolte=v=>v===1?'una volta':v+' volte';
-  const passaggi=giri?(giri.passaggi.every(p=>p.volte===giri.giri.length)?`ogni filtro passa ${quanteVolte(giri.giri.length)}`
-    :'i filtri passano '+giri.passaggi.map(p=>p.filtro+(p.ruolo==='nucleo'?' (nucleo)':'')+' '+quanteVolte(p.volte)).join(', ')):'';
-  /*  col giro la sequenza e' una sola: N.I.N.A. ripete i giri dal crepuscolo all'alba, e la si ricarica o la si rimanda le
-      sere dopo; senza, ogni notte ha la sua nel piano, col tasto N.I.N.A. */
-  const altre=giri?` In ${giri.giri.length} giri, ${passaggi}. N.I.N.A. comincia al crepuscolo astronomico e ripete i giri fino
-      all'alba astronomica${giri.orizzonte?', o finché l’oggetto è sopra l’orizzonte':''}; la stessa sequenza vale le sere dopo.`
+  /*  col giro la sequenza e' una sola: N.I.N.A. ripete il giro dal crepuscolo all'alba, e la si ricarica o la si rimanda
+      le sere dopo; senza, ogni notte ha la sua nel piano, col tasto N.I.N.A. */
+  const altre=giri?` N.I.N.A. ripete il giro dal crepuscolo astronomico fino all'alba astronomica${giri.orizzonte?', o finché l’oggetto è sopra l’orizzonte':''}:
+      le pose del piano di stanotte sono circa ${giri.giri.length} giri. La stessa sequenza vale le sere dopo.`
     :pl.nights.length>1?` Le altre ${pl.nights.length-1===1?'notte ha':pl.nights.length-1+' notti hanno'} la loro nel piano, col tasto N.I.N.A.`:'';
+  const integrazione=hmDaSecondi(se.reduce((a,s)=>a+(+s.sec)*(+s.n),0));
   return `<div class="ninaseq small"><b>La sequenza per N.I.N.A.</b> <span class="muted">notte ${nt.n}, ${esc(fmtDate(nt.date))}: le Smart
-      Exposure che «Manda a N.I.N.A.» carica nel Sequencer${giri?`, in ${giri.giri.length} giri`:''}</span>${righe}
-    <div class="nsq-piede muted">${hmDaSecondi(se.reduce((a,s)=>a+(+s.sec)*(+s.n),0))} di integrazione · ${hm(sp.clockH)} di orologio con
+      Exposure che «Manda a N.I.N.A.» carica nel Sequencer${giri?', un giro con ogni filtro':''}</span>${righe}
+    <div class="nsq-piede muted">${giri?'Un giro: '+integrazione+' di integrazione · la notte: ':integrazione+' di integrazione · '}${hm(sp.clockH)} di orologio con
       scarico e dithering${m.cap&&m.cap.raffredda?' · la camera raffredda a '+temperaturaDetta(+m.cap.tempC):''}.${altre}</div></div>`;
 }
 function oreScala(h,riquadri,scala,cifre){
@@ -21190,7 +21211,7 @@ function cartaDellInvio({nome,nt,modello,attivo,pz,altro,dalPonte,manuale,P}){
 function fraseDellAutofocusDelCambio(m,P){
   const a=m&&m.autofocusDelCambio; if(!a) return '';
   return `<div class="warnbox" data-avviso="offset" data-autofocus-cambio="${a.cambi}" style="margin-top:6px">AIS mette l’autofocus a
-    ogni cambio filtro: ${a.cambi} ${a.cambi===1?'cambio':'cambi'} nella notte${m.ciclo&&m.ciclo.ciclo?', in un passaggio dei giri':''}.
+    ogni cambio filtro: ${a.cambi} ${a.cambi===1?'cambio':'cambi'} ${m.ciclo&&m.ciclo.ciclo?'a ogni giro':'nella notte'}.
     ${P?'Nel profilo letto adesso gli offset dei filtri sono tutti a zero.':'Gli offset dei filtri non si vedono.'} Con gli offset
     impostati in N.I.N.A. non serve, e quel tempo va alle pose.</div>`;
 }
@@ -21199,9 +21220,9 @@ function avvisiDelGiro(m,P){
   if(!c) return fraseDellAutofocusDelCambio(m,P);
   const offset=offsetDeiFiltri(P)===true;
   const daNina=!!(SITE&&SITE.orizzonteFonte&&SITE.orizzonteFonte.da==='nina');
-  const righe=[`<div class="small" data-giro="${c.giri.length}"><b>A ciclo:</b> ${c.giri.length} giri, dal crepuscolo astronomico
-    all’alba astronomica${c.orizzonte?', finché l’oggetto è sopra l’orizzonte':''}; N.I.N.A. li ripete finché la notte lo
-    permette${c.salva?`, e alla fine salva la sequenza in «${esc(c.salva)}»`:''}.</div>`];
+  const righe=[`<div class="small" data-giro="${c.giri.length}"><b>A ciclo:</b> un giro con ogni filtro, che N.I.N.A. ripete dal
+    crepuscolo astronomico all’alba astronomica${c.orizzonte?', finché l’oggetto è sopra l’orizzonte':''}; le pose del piano
+    sono circa ${c.giri.length} giri${c.salva?`. Alla fine salva la sequenza in «${esc(c.salva)}»`:''}.</div>`];
   if(m.autofocusDelCambio) righe.push(fraseDellAutofocusDelCambio(m,P));
   else if(!offset) righe.push(`<div class="warnbox" data-avviso="offset" style="margin-top:6px">Il giro cambia filtro molte volte e
     non fa l’autofocus a ogni cambio: funziona bene con gli offset dei filtri impostati in N.I.N.A., o con filtri parafocali.
