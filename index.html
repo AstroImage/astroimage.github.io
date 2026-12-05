@@ -15347,13 +15347,16 @@ function syncPreset(){
 function readSite(){
   /* IL PROFILO NON STA IN UN CAMPO, quindi non si rilegge da li' — sopravvive al
      giro. Il campo «altezza minima» mostra un numero solo perche' e' un campo, ma
-     non e' la verita' del sito: se il profilo c'e', comanda lui. Quando qualcuno
-     scrive a mano un numero DIVERSO dal minimo del profilo sta dichiarando un
-     orizzonte piatto, e allora il profilo si lascia andare: una dichiarazione
-     esplicita vince, come dappertutto in questo motore. */
+     non e' la verita' del sito: se il profilo c'e', comanda lui.
+     IL CAMPO NON CANCELLA PIU' IL PROFILO (5 dicembre 2026, Alessandro: «se metto 30 gradi in AIS mi resetta
+     l'orizzonte»). Prima un numero diverso dal minimo del profilo dichiarava un orizzonte piatto e il profilo si
+     lasciava andare, senza dirlo. Adesso, col profilo, il campo e' in sola lettura e torna al minimo del profilo; il
+     minimo si alza con «Alza il minimo a…» (`alzaIlMinimo`), che cambia il profilo e da' il file per N.I.N.A., e
+     l'orizzonte piatto si sceglie con «Torna a un orizzonte piatto». Un orizzonte solo, uguale nei due. */
   const prec=SITE&&SITE.orizzonte, precFonte=SITE&&SITE.orizzonteFonte;
-  const hor=+$('hor').value;
   const minProf=Array.isArray(prec)&&prec.length?Math.min(...prec.map(x=>x[1])):null;
+  if(minProf!=null) $('hor').value=String(minProf);
+  const hor=+$('hor').value;
   /*  IL SEEING VUOTO SI ASSUME COME NEL SERVIZIO, E SI DICE (regia, 16 settembre 2026). Qui c'era
       `+$('see').value||2.0`: un numero diverso dal riferimento che il servizio assume, 1,6″, e nessuno lo diceva.
       Adesso decide `completaIlSito`, la stessa funzione del servizio, e le sue voci vanno nel riquadro dei dati assunti
@@ -15369,7 +15372,7 @@ function readSite(){
   /* l'altezza massima del sito (4 dicembre 2026): il campo «Sopra non vedo», vuoto nessun limite (`soffittoDi`) */
   const am=scritto('altMax');
   SITE.altezzaMassima=am!=null&&am>0&&am<90?am:null;
-  if(Array.isArray(prec)&&minProf!=null&&Math.abs(hor-minProf)<1e-6){ SITE.orizzonte=prec; SITE.orizzonteFonte=precFonte||null; }
+  if(minProf!=null){ SITE.orizzonte=prec; SITE.orizzonteFonte=precFonte||null; }
   ricordaIlSitoPersonale();
 }
 /*  La FWHM del giudizio per la pagina: il seeing del sito con la guida del banco in uso, dalla stessa funzione del
@@ -16058,12 +16061,14 @@ function renderOrizzonte(){
     const alt=p.map(x=>x[1]), fz=SITE.orizzonteFonte;
     const lati=LATI_DELL_ORIZZONTE.map(([nome,da])=>{ const v=[]; for(let k=0;k<90;k++) v.push(f(da+k));
       const a=Math.min(...v), b=Math.max(...v); return nome+' '+(Math.round(a)===Math.round(b)?gradi(a):fmt(a,0)+'–'+gradi(b)); });
-    const fonte=!fz||fz.da==='sito'?'salvato col sito, senza la sua provenienza'
+    const fonte=(!fz||fz.da==='sito'?'salvato col sito, senza la sua provenienza'
       :fz.da==='nina'?'dal profilo'+(fz.profilo?' <b>«'+esc(fz.profilo)+'»</b>':'')+' di N.I.N.A.'+(fz.nome?', file «'+esc(fz.nome)+'»':'')
-      :fz.da==='file'?'dal file <b>«'+esc(fz.nome||'')+'»</b>, caricato qui':'dal catalogo di AIS, col sito';
+      :fz.da==='file'?'dal file <b>«'+esc(fz.nome||'')+'»</b>, caricato qui':'dal catalogo di AIS, col sito')+
+      (fz&&fz.minimo!=null?', col minimo alzato a '+gradi(fz.minimo):'');
     descr=`${p.length} punti, da ${gradi(Math.min(...alt))} a ${gradi(Math.max(...alt))}: ${lati.join(', ')}. Viene ${fonte}.`;
     uso=`La lista di stanotte e la prescrizione contano solo le ore sopra questo profilo, e mai sotto il limite operativo di ${gradi(lim)}.
-      Il campo «Orizzonte min» mostra il punto più basso: scriverci un altro numero torna a un orizzonte piatto.`;
+      «Orizzonte min» mostra il punto più basso. Per riprendere più in alto usa «Alza il minimo a…», e carica in N.I.N.A. lo
+      stesso file («Scarica per N.I.N.A.»): così i due usano lo stesso orizzonte.`;
   } else {
     descr=`${gradi(piatto)} in ogni direzione, dal campo «Orizzonte min»: nessun profilo per azimut.`;
     uso=`La lista di stanotte e la prescrizione contano solo le ore sopra ${gradi(Math.max(lim,piatto))}${piatto<lim?', il limite operativo':''}.
@@ -16090,8 +16095,44 @@ function renderOrizzonte(){
     <div class="oz-ax"><span>N</span><span>E</span><span>S</span><span>O</span><span>N</span></div>
     <div class="small muted" style="margin-top:6px">${uso} In grigio il cielo coperto; la linea è la soglia che conta, il
       tratteggio il limite operativo.</div>
+    ${p?`<div class="row" style="gap:8px;margin-top:8px;align-items:center"><span class="small">Alza il minimo a</span>
+      <input type="number" id="ozMinimo" min="1" max="89" step="1" style="width:5em" aria-label="Il nuovo minimo dell'orizzonte, in gradi">
+      <span class="small">°</span><button type="button" class="chip fn fn-cfg" onclick="alzaIlMinimo()"
+        data-tip="I punti del profilo più bassi di così salgono a questo numero; gli ostacoli più alti restano.">Alza</button>
+      <button type="button" class="chip fn fn-cfg" onclick="scaricaOrizzonte()"
+        data-tip="Il profilo di adesso in un file .hrz, da caricare in N.I.N.A. come orizzonte del profilo.">Scarica per N.I.N.A.</button></div>`:''}
     <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="chip fn fn-cfg" onclick="scegliDaNina('orizzonteIn')" data-tip="${esc(doveSiApre())}">Carica un orizzonte…</button>${
       p?'<button type="button" class="chip" onclick="togliOrizzonte()">Torna a un orizzonte piatto</button>':''}</div>`;
+  /* col profilo «Orizzonte min» e' in sola lettura: lo cambia «Alza il minimo a…» (5 dicembre 2026) */
+  const hf=$('hor'); if(hf){ hf.readOnly=!!p; hf.title=p?'Il punto più basso del profilo: per alzarlo usa «Alza il minimo a…» nel riquadro dell’orizzonte.':''; }
+}
+/*  «ALZA IL MINIMO A…» E «SCARICA PER N.I.N.A.» (5 dicembre 2026, Alessandro: «come faresti per rendere questa
+    faccenda degli orizzonti più intuitiva possibile e più semplice da programmare?»; «Sì fai la modifica»). Un
+    orizzonte solo, scritto in un file, uguale in AIS e in N.I.N.A.: dentro gli ostacoli e il minimo che si accetta,
+    negli offset di N.I.N.A. 0. Alzare il minimo cambia il profilo — ogni punto piu' basso sale al minimo, gli ostacoli
+    piu' alti restano — e la provenienza lo ricorda (`orizzonteFonte.minimo`); il file per N.I.N.A. e' il profilo di
+    adesso, un punto per riga, «azimut altezza» come nei file di N.I.N.A. Sorvegliato da tools/gate-minimo-dell-orizzonte.js. */
+function alzaIlMinimo(){
+  const p=SITE&&Array.isArray(SITE.orizzonte)&&SITE.orizzonte.length>=2?SITE.orizzonte:null;
+  const v=+(($('ozMinimo')||{}).value);
+  if(!p) return;
+  if(!(v>0&&v<90)){ toast('Scrivi il minimo in gradi, fra 1 e 89.'); return; }
+  const punti=p.map(([az,alt])=>[az,Math.max(+alt,v)]);
+  usaOrizzonte(punti,Object.assign({},SITE.orizzonteFonte||{da:'sito'},{minimo:v}));
+  toast('Minimo a '+fmt(v,0)+'°. Con «Scarica per N.I.N.A.» hai lo stesso orizzonte da caricare in N.I.N.A.');
+}
+const testoDellOrizzonte=p=>p.map(([az,alt])=>perLaMacchina(+az,2)+' '+perLaMacchina(+alt,2)).join('\r\n')+'\r\n';
+function scaricaOrizzonte(){
+  const p=SITE&&Array.isArray(SITE.orizzonte)&&SITE.orizzonte.length>=2?SITE.orizzonte:null;
+  if(!p) return;
+  const fz=SITE.orizzonteFonte||{};
+  const base=String(fz.nome||'Orizzonte AIS').replace(/\.(hrz|hzn|txt|csv)$/i,'').replace(/[<>:"\/\\|?*]/g,' ')
+    .replace(/,?\s*-?\s*minimo \d+$/i,'').trim()||'Orizzonte AIS';
+  const nome=base+(fz.minimo!=null?' - minimo '+fmt(fz.minimo,0):'')+'.hrz';
+  const b=new Blob([testoDellOrizzonte(p)],{type:'text/plain'});
+  const u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download=nome; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(u); a.remove();},400);
 }
 
 const loadSites=()=>{
