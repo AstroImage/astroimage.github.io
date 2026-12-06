@@ -2427,6 +2427,20 @@ function perifericheDalProfilo(P,A){
     .filter(x=>x.id&&!NESSUN_APPARECCHIO.test(x.id));
   return {capacita,voci,altre};
 }
+/*  IL CIELO NON SICURO, CHI CE L'HA (6 dicembre 2026, Alessandro: la notte del 5 su NGC 1514, alle 04:08, le nubi; il
+    monitor e' passato a UNSAFE e N.I.N.A. ha continuato a scattare senza guida, perche' la sequenza di AIS non aveva il
+    «Trigger On Unsafe», e a metterlo a mano ci si dimentica). Il blocco ha dentro due istruzioni del plugin «Adaptive Agent
+    for PHD2»: serve il plugin installato in N.I.N.A., che l'Advanced API elenca (`/application/plugins`, letto sul Minix
+    con la 2.2.15.4), e un monitor di sicurezza nel profilo. A chi non li ha non si scrive niente: AIS e' per tutti.
+    `true` ci sono tutti e due, `false` ne manca uno, `null` l'elenco dei plugin non si e' letto. La guida la chiede il
+    modello (`conLaSicurezza`). Sorvegliato da tools/gate-cielo-non-sicuro.js. */
+const PLUGIN_DELL_AGENTE='Adaptive Agent for PHD2';
+function sicurezzaDiNina(P,plugin){
+  const m=P&&P.SafetyMonitorSettings&&P.SafetyMonitorSettings.Id!=null?String(P.SafetyMonitorSettings.Id).trim():'';
+  if(!m||NESSUN_APPARECCHIO.test(m)) return false;
+  if(!Array.isArray(plugin)) return null;
+  return plugin.some(n=>String(n==null?'':n).trim().toLowerCase()===PLUGIN_DELL_AGENTE.toLowerCase());
+}
 /*  `dichiarati` ({posseduti, nomiRuota}) sono i filtri con cui si sceglie fra piu' candidati: la pagina passa quelli della
     postazione del profilo letto (`dichiaratiDelProfilo`); senza, quelli in uso. */
 function bancoDalProfiloNina(P,H,Ap,dichiarati){
@@ -11572,21 +11586,32 @@ function conAutofocusDelCambio(r,o){
   if(c&&bl.length>1&&bl[bl.length-1].filtro!==bl[0].filtro) cambi++;
   return cambi>0?Object.assign({},r,{autofocusDelCambio:{cambi}}):r;
 }
+/*  IL CIELO NON SICURO (6 dicembre 2026, `sicurezzaDiNina`). Chi chiama dice `sicurezza` quando N.I.N.A. ha il plugin
+    dell'Adaptive Agent e il profilo un monitor di sicurezza; con la guida, il modello porta i valori del blocco che lavora
+    sul Minix (tools/trigger-on-unsafe-del-minix.json, che sono anche quelli di serie del plugin), e `ninaRender` scrive il
+    «Trigger On Unsafe» negli inneschi del contenitore dell'oggetto. Senza guida no: «Recovery probe» la vuole collegata,
+    e senza N.I.N.A. segnalerebbe il blocco all'avvio (RecoveryProbe.Validate, nel sorgente del plugin). A ciclo e in serie. */
+const SICUREZZA_DELL_AGENTE={sonda:{TimeoutMinutes:12,MinIntervalMinutes:5},ricentra:{UnguidedMinutes:12}};
+function conLaSicurezza(r,o){
+  if(!o||o.sicurezza!==true||!(r&&r.cap&&r.cap.guida)) return r;
+  return Object.assign({},r,{sicurezza:JSON.parse(JSON.stringify(SICUREZZA_DELL_AGENTE))});
+}
 function modelloDelCiclo(m,opts){
   const o=opts||{};
-  if(o.esposizione==='serie') return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:'serie'}}),o);
-  if(o.ruotaManuale) return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:'ruotaManuale'}}),o);
+  const rifinito=r=>conLaSicurezza(conAutofocusDelCambio(r,o),o);
+  if(o.esposizione==='serie') return rifinito(Object.assign({},m,{ciclo:{ciclo:false,perche:'serie'}}));
+  if(o.ruotaManuale) return rifinito(Object.assign({},m,{ciclo:{ciclo:false,perche:'ruotaManuale'}}));
   const g=giriDellaNotte(m,{politica:o.politica});
-  if(!g.ciclo) return conAutofocusDelCambio(Object.assign({},m,{ciclo:{ciclo:false,perche:g.perche}}),o);
+  if(!g.ciclo) return rifinito(Object.assign({},m,{ciclo:{ciclo:false,perche:g.perche}}));
   /*  il percorso intero sulla macchina di N.I.N.A.: la cartella del profilo e il nome della sequenza, coi caratteri che
       Windows non accetta in un nome di file tolti */
   const cartella=typeof o.cartellaSequenze==='string'&&o.cartellaSequenze.trim()?o.cartellaSequenze.trim():null;
   const nomeFile=String(m.nome||(m.bersaglio&&m.bersaglio.nome)||'sequenza').replace(/[<>:\x22\/\\|?*\u0000-\u001f]/g,' ')
     .replace(/\s+/g,' ').trim()+'.json';
-  return conAutofocusDelCambio(Object.assign({},m,{ciclo:Object.assign({},g,{
+  return rifinito(Object.assign({},m,{ciclo:Object.assign({},g,{
     inizio:'crepuscolo astronomico', fine:'alba astronomica', orizzonte:!!o.orizzonte,
     autofocus:(m.cap&&m.cap.focheggiatore)?Object.assign({},AUTOFOCUS_DEL_GIRO):null,
-    salva:cartella?cartella.replace(/[\\/]+$/,'')+'\\'+nomeFile:null})}),o);
+    salva:cartella?cartella.replace(/[\\/]+$/,'')+'\\'+nomeFile:null})}));
 }
 const NN='NINA.Sequencer', NC='NINA.Core', NA='NINA.Astrometry', SOM='System.ObjectModel';
 const T_ITEM=`System.Collections.ObjectModel.ObservableCollection\`1[[${NN}.SequenceItem.ISequenceItem, ${NN}]], ${SOM}`;
@@ -11868,7 +11893,48 @@ function ninaRender(m){
     {FilePath:ciclo.salva,Parent:ref(dso),ErrorBehavior:0,Attempts:1}));
 
   dso.Items=coll(T_ITEM,items);
-  dso.Triggers=coll(T_TRIG); dso.Parent=ref(tgtC);
+  dso.Triggers=coll(T_TRIG);
+  /*  IL CIELO NON SICURO (6 dicembre 2026, `conLaSicurezza`): il «Trigger On Unsafe» di N.I.N.A., negli inneschi del
+      contenitore dell'oggetto e non della radice, cosi' se la notte finisce sotto le nubi la fine della sequenza parte lo
+      stesso. Prima dell'attesa del sereno «Recovery probe» dell'Adaptive Agent, che tiene viva la guida; dopo «Recenter if
+      needed», che ricentra solo se serve. Niente Park, Find Home o Stop Guiding. La forma e' quella del blocco che lavora
+      sul Minix (tools/trigger-on-unsafe-del-minix.json), campo per campo: i due contenitori di contesto puntano alla
+      lista delle aree della radice, che nasce per ultima, e il riferimento si scrive quando c'e' (`versoLeAree`). */
+  const versoLeAree=[];
+  if(m.sicurezza){
+    const s=m.sicurezza, AG='AdaptiveAgentForPHD2.NinaPlugin';
+    const aree=()=>{ const r={$ref:null}; versoLeAree.push(r); return r; };
+    const ramo=(nome)=>{ const c=seq(`${NN}.Container.SequentialContainer, ${NN}`);
+      c.Strategy=strat(); c.Name=nome; c.Conditions=coll(T_COND); c.IsExpanded=true; c.Items=coll(T_ITEM); return c; };
+    const t=seq(`${NN}.Trigger.SafetyMonitor.TriggerOnUnsafe, ${NN}`);
+    const prima=ramo('Before Waiting For Safety');
+    prima.Items.$values.push(seq(`${AG}.Sequencer.RecoveryProbe, ${AG}`,{TimeoutMinutes:s.sonda.TimeoutMinutes,
+      MinIntervalMinutes:s.sonda.MinIntervalMinutes,Parent:ref(prima),ErrorBehavior:0,Attempts:1}));
+    prima.Triggers=coll(T_TRIG);
+    const contesto=seq(`${NN}.Utility.TriggerRunnerRootContextContainer, ${NN}`);
+    contesto.Strategy=strat(); contesto.Name=null; contesto.Conditions=coll(T_COND); contesto.IsExpanded=true;
+    contesto.Items=aree(); contesto.Triggers=coll(T_TRIG); contesto.Parent=null; contesto.ErrorBehavior=0; contesto.Attempts=1;
+    prima.Parent=contesto; prima.ErrorBehavior=0; prima.Attempts=1;
+    t.BeforeWaitForSafe=prima;
+    const dopo=ramo('After Waiting For Safety');
+    dopo.Items.$values.push(seq(`${AG}.Sequencer.RecenterIfNeeded, ${AG}`,{UnguidedMinutes:s.ricentra.UnguidedMinutes,
+      Parent:ref(dopo),ErrorBehavior:0,Attempts:1}));
+    dopo.Triggers=coll(T_TRIG); dopo.Parent=ref(contesto); dopo.ErrorBehavior=0; dopo.Attempts=1;
+    t.AfterWaitForSafe=dopo;
+    t.IsExpanded=true; t.Parent=ref(dso);
+    const corr=seq(`${NN}.Container.SequentialContainer, ${NN}`);
+    corr.Strategy=strat(); corr.Name=null; corr.Conditions=coll(T_COND); corr.IsExpanded=true; corr.Items=coll(T_ITEM);
+    corr.Items.$values.push(ref(prima),seq(`${NN}.SequenceItem.SafetyMonitor.WaitUntilSafe, ${NN}`,
+      {Parent:ref(corr),ErrorBehavior:0,Attempts:1}),ref(dopo));
+    corr.Triggers=coll(T_TRIG);
+    const ignoto=seq(`${NN}.Container.UnknownSequenceContainer, ${NN}`);
+    ignoto.Name=null; ignoto.Strategy=strat(); ignoto.Conditions=coll(T_COND); ignoto.IsExpanded=true;
+    ignoto.Items=aree(); ignoto.Triggers=coll(T_TRIG); ignoto.Parent=null; ignoto.ErrorBehavior=0; ignoto.Attempts=1;
+    corr.Parent=ignoto; corr.ErrorBehavior=0; corr.Attempts=1;
+    t.TriggerRunner=corr;
+    dso.Triggers.$values.push(t);
+  }
+  dso.Parent=ref(tgtC);
   dso.ErrorBehavior=0; dso.Attempts=1;
   tgtC.Items=coll(T_ITEM,[dso]); tgtC.Triggers=coll(T_TRIG);
   tgtC.Parent=ref(root); tgtC.ErrorBehavior=0; tgtC.Attempts=1;
@@ -11890,6 +11956,7 @@ function ninaRender(m){
   endC.Parent=ref(root); endC.ErrorBehavior=0; endC.Attempts=1;
 
   root.Items=coll(T_ITEM,[startC,tgtC,endC]);
+  for(const r of versoLeAree) r.$ref=root.Items.$id;
   root.Triggers=coll(T_TRIG); root.Parent=null;
   root.ErrorBehavior=0; root.Attempts=1;
   return root;
@@ -17878,12 +17945,24 @@ function offsetDeiFiltri(P){
   }catch(e){}
   return null;
 }
+/*  il cielo non sicuro (6 dicembre 2026, `sicurezzaDiNina`), con lo stesso criterio degli offset: dal profilo appena letto
+    e dall'elenco dei plugin letto con lui; se l'elenco non si e' letto, o non c'e' un profilo, dalla postazione in uso,
+    se no dall'ultimo profilo visto. Solo `true` mette il blocco. */
+function sicurezzaDellAgente(P){
+  if(P){ const s=sicurezzaDiNina(P,PLUGIN_DI_NINA); if(s!==null) return s; }
+  try{
+    const v=POSTAZIONI_SPENTE?null:leggiPostazioni(), pz=v&&v.uso&&v.voci[v.uso];
+    if(pz&&typeof pz.sicurezza==='boolean') return pz.sicurezza;
+    if(NINA_ATTIVO&&typeof NINA_ATTIVO.sicurezza==='boolean') return NINA_ATTIVO.sicurezza;
+  }catch(e){}
+  return null;
+}
 const conGiri=()=>!!(RXPLAN&&RXPLAN.pl&&RXPLAN.pl.mode!=='progetto'&&ESPOSIZIONE!=='serie'&&Object.assign({},CAP_DEF,NINACAP).ruota
   &&!ruotaManuale(null));
 function modelloPerNina(nt,sp,P,manuale){
   const ss=P&&P.SequenceSettings;
   return MOTORE.esporta.modelloDelCiclo(sequenceModel.apply(null,argomentiDellaNotte(nt,sp)),{politica:RXPLAN.pl.mode,esposizione:ESPOSIZIONE,
-    ruotaManuale:manuale==null?ruotaManuale(P):!!manuale,senzaOffset:offsetDeiFiltri(P)!==true,
+    ruotaManuale:manuale==null?ruotaManuale(P):!!manuale,senzaOffset:offsetDeiFiltri(P)!==true,sicurezza:sicurezzaDellAgente(P)===true,
     orizzonte:orizzonteNoto(),cartellaSequenze:ss&&typeof ss.DefaultSequenceFolder==='string'?ss.DefaultSequenceFolder:null});
 }
 /*  Le Smart Exposure di un file di N.I.N.A., nell'ordine del Sequencer: quello che arriva, campo per campo. */
@@ -17942,7 +18021,8 @@ function sequenzaPerNinaHtml(){
   return `<div class="ninaseq small"><b>La sequenza per N.I.N.A.</b> <span class="muted">notte ${nt.n}, ${esc(fmtDate(nt.date))}: le Smart
       Exposure che «Manda a N.I.N.A.» carica nel Sequencer${giri?', un giro con ogni filtro':''}</span>${righe}
     <div class="nsq-piede muted">${giri?'Un giro: '+integrazione+' di integrazione · la notte: ':integrazione+' di integrazione · '}${hm(sp.clockH)} di orologio con
-      scarico e dithering${m.cap&&m.cap.raffredda?' · la camera raffredda a '+temperaturaDetta(+m.cap.tempC):''}.${altre}</div></div>`;
+      scarico e dithering${m.cap&&m.cap.raffredda?' · la camera raffredda a '+temperaturaDetta(+m.cap.tempC):''}${
+      m.sicurezza?' · col cielo non sicuro aspetta il sereno':''}.${altre}</div></div>`;
 }
 function oreScala(h,riquadri,scala,cifre){
   const t=fmt(h,cifre==null?1:cifre)+' h';
@@ -20295,7 +20375,8 @@ async function leggiBancoNina(){
   const box=$('bancoNina'); const dillo=h=>{ if(box) box.innerHTML=h; };
   dillo('<span class="small muted">sto chiedendo a N.I.N.A.…</span>');
   /* il profilo e il suo orizzonte, che l'Advanced API da' a parte: senza orizzonte il banco si legge lo stesso */
-  const [r,h]=await Promise.all([ninaChiedi('/profile/show?active=true'),ninaChiedi('/profile/horizon')]);
+  const [r,h,plug]=await Promise.all([ninaChiedi('/profile/show?active=true'),ninaChiedi('/profile/horizon'),chiediIPlugin()]);
+  pluginLetti(plug);
   if(!r.ok||!r.dato){
     BANCO_NINA=null;
     dillo('<div class="warnbox" style="margin-top:8px"><b>'+(r.ponte?'Il Ponte non ha dato il profilo.':'N.I.N.A. non raggiunto.')+'</b> '+
@@ -20520,11 +20601,11 @@ function postazioneDelBanco(b){
   const prima=v.uso&&v.voci[v.uso]?v.voci[v.uso].nome:null;
   if(prima) v.voci[v.uso].chiavi=fotoDellaPostazione();
   if(!v.voci[chi.id]){
-    v.voci[chi.id]={nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset};
+    v.voci[chi.id]=conLaSicurezzaDi({nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset},chi);
     v.uso=chi.id; scriviPostazioni(v); USO_ALL_APERTURA=chi.id; rigaDellaPostazione();
     return {nome:chi.nome,prima,nuova:true};
   }
-  Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset});
+  conLaSicurezzaDi(Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset}),chi);
   v.uso=chi.id; scriviPostazioni(v); scriviLaPostazione(v.voci[chi.id].chiavi);
   const scelte=b.filtri.map((f,i)=>f.via==='a_mano'?{i,voce:f.voce}:null).filter(Boolean);
   try{ sessionStorage.setItem(BANCO_DA_APPLICARE,JSON.stringify({grezzo:b.grezzo,scelte,nome:chi.nome,prima})); }catch(e){}
@@ -20779,7 +20860,22 @@ const profiloDelDato=P=>P&&P.Id?{id:String(P.Id),nome:String(P.Name||'senza nome
   manuale:/manual/i.test(String((P.FilterWheelSettings||{}).Id||'')),
   /* gli offset dei filtri (4 dicembre 2026): almeno uno diverso da zero. Senza, la sequenza mette l'autofocus a ogni
      cambio filtro (`conAutofocusDelCambio`) */
-  offset:((P.FilterWheelSettings||{}).FilterWheelFilters||[]).some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0)}:null;
+  offset:((P.FilterWheelSettings||{}).FilterWheelFilters||[]).some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0),
+  /* il cielo non sicuro (6 dicembre 2026): il monitor di sicurezza nel profilo e il plugin dell'Adaptive Agent, con
+     l'elenco dei plugin letto insieme al profilo (`PLUGIN_DI_NINA`); `null` l'elenco non si e' letto */
+  sicurezza:sicurezzaDiNina(P,PLUGIN_DI_NINA)}:null;
+/*  i plugin installati in N.I.N.A., letti con il profilo (`/application/plugins`): l'ultimo elenco letto, o null */
+let PLUGIN_DI_NINA=null;
+const pluginLetti=r=>{ PLUGIN_DI_NINA=r&&r.ok&&Array.isArray(r.dato)?r.dato.map(String):null; return PLUGIN_DI_NINA; };
+/* nel pannello del Ponte l'elenco non si chiede, se il Ponte non lo dichiara: li' alla rete non va niente che il Ponte non
+   dichiari (tools/gate-ospite-del-ponte.js), e resta «non si sa» */
+async function chiediIPlugin(){
+  const ponte=await ponteDiNina();
+  if(ponte&&!ponte.vie.has('/application/plugins')) return {ok:false,motivo:'nel pannello del Ponte'};
+  return ninaChiedi('/application/plugins');
+}
+/* nella postazione la sicurezza si scrive solo quando si sa: un elenco dei plugin che non risponde non la cancella */
+const conLaSicurezzaDi=(voce,a)=>{ if(typeof a.sicurezza==='boolean') voce.sicurezza=a.sicurezza; return voce; };
 let NINA_ATTIVO=null, USO_ALL_APERTURA=null, ULTIMO_CONTROLLO=0;
 function postazioneVista(P){
   if(POSTAZIONI_SPENTE) return;
@@ -20788,10 +20884,11 @@ function postazioneVista(P){
   const v=leggiPostazioni();
   if(!v){
     const nuova={versione:VERSIONE_DELLA_POSTAZIONE,uso:a.id,voci:{}};
-    nuova.voci[a.id]={nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale,offset:a.offset};
+    nuova.voci[a.id]=conLaSicurezzaDi({nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale,offset:a.offset},a);
     scriviPostazioni(nuova); USO_ALL_APERTURA=a.id;
     toast('Le dichiarazioni di adesso sono la postazione del profilo «'+a.nome+'» di N.I.N.A.: ogni profilo avrà la sua.');
-  } else if(v.voci[a.id]){ v.voci[a.id].nome=a.nome; v.voci[a.id].ruota=a.ruota; v.voci[a.id].manuale=a.manuale; v.voci[a.id].offset=a.offset; scriviPostazioni(v); }
+  } else if(v.voci[a.id]){ v.voci[a.id].nome=a.nome; v.voci[a.id].ruota=a.ruota; v.voci[a.id].manuale=a.manuale; v.voci[a.id].offset=a.offset;
+    conLaSicurezzaDi(v.voci[a.id],a); scriviPostazioni(v); }
   rigaDellaPostazione();
   apriLaLinea();
 }
@@ -20810,7 +20907,7 @@ function passaAllaPostazione(id){
   let nuova=false;
   if(!v.voci[id]){
     if(!NINA_ATTIVO||NINA_ATTIVO.id!==id) return;
-    v.voci[id]={nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale,offset:NINA_ATTIVO.offset}; nuova=true;
+    v.voci[id]=conLaSicurezzaDi({nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale,offset:NINA_ATTIVO.offset},NINA_ATTIVO); nuova=true;
   }
   v.uso=id; scriviPostazioni(v); scriviLaPostazione(v.voci[id].chiavi);
   try{ sessionStorage.setItem('ap_postazione_locale',JSON.stringify({nome:v.voci[id].nome,nuova})); }catch(e){}
@@ -20847,7 +20944,8 @@ async function controllaNina(dallAvviso){
   if(POSTAZIONI_SPENTE||!leggiPostazioni()) return;
   ULTIMO_CONTROLLO=Date.now();
   const prima=NINA_ATTIVO&&NINA_ATTIVO.id;
-  const r=await ninaChiedi('/profile/show?active=true');
+  const [r,plug]=await Promise.all([ninaChiedi('/profile/show?active=true'),chiediIPlugin()]);
+  pluginLetti(plug);
   if(r.ok&&r.dato) postazioneVista(r.dato); else { NINA_ATTIVO=null; rigaDellaPostazione(); return; }
   /* l'avviso di N.I.N.A. arriva anche mentre si guarda un'altra sezione: si dice, e la postazione resta quella */
   const v=leggiPostazioni();
@@ -21027,7 +21125,8 @@ async function mandaANina(notte){
       '<br><span class="small muted">Nel frattempo il tasto verde qui accanto scarica lo stesso identico file.</span></div>');
     return;
   }
-  const prof=await ninaChiedi('/profile/show?active=true');
+  const [prof,plug]=await Promise.all([ninaChiedi('/profile/show?active=true'),chiediIPlugin()]);
+  pluginLetti(plug);
   const P=prof.ok?prof.dato:null;
   if(P) postazioneVista(P);
 
@@ -21194,6 +21293,7 @@ function cartaDellInvio({nome,nt,modello,attivo,pz,altro,dalPonte,manuale,P}){
     <div class="small">Va a ${dove}${attivo?', profilo attivo <b>«'+esc(attivo.nome)+'»</b>':''}</div>
     ${cambiDiFiltroDetti(modello,nt,!!manuale)}
     ${avvisiDelGiro(modello,P)}
+    ${fraseDellaSicurezza(modello)}
     ${altro?`<div class="warnbox" style="margin-top:6px">In N.I.N.A. adesso è attivo un altro profilo. Se la stai preparando
       per un'altra sessione va bene: quando la esegui, attiva in N.I.N.A. il profilo <b>«${esc(pz.nome)}»</b>, perché i nomi
       dei filtri sono quelli della sua ruota. Il confronto qui sotto è col profilo attivo adesso.</div>`:''}
@@ -21214,6 +21314,12 @@ function fraseDellAutofocusDelCambio(m,P){
     ogni cambio filtro: ${a.cambi} ${a.cambi===1?'cambio':'cambi'} ${m.ciclo&&m.ciclo.ciclo?'a ogni giro':'nella notte'}.
     ${P?'Nel profilo letto adesso gli offset dei filtri sono tutti a zero.':'Gli offset dei filtri non si vedono.'} Con gli offset
     impostati in N.I.N.A. non serve, e quel tempo va alle pose.</div>`;
+}
+/*  il cielo non sicuro (6 dicembre 2026, `conLaSicurezza`): una riga, solo quando il blocco c'e' */
+function fraseDellaSicurezza(m){
+  if(!(m&&m.sicurezza)) return '';
+  return `<div class="small" data-sicurezza style="margin-top:4px">Col cielo non sicuro N.I.N.A. aspetta il sereno:
+    l’Adaptive Agent tiene viva la guida e ricentra se serve.</div>`;
 }
 function avvisiDelGiro(m,P){
   const c=m&&m.ciclo&&m.ciclo.ciclo?m.ciclo:null;
