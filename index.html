@@ -11589,8 +11589,10 @@ function conAutofocusDelCambio(r,o){
 /*  IL CIELO NON SICURO (6 dicembre 2026, `sicurezzaDiNina`). Chi chiama dice `sicurezza` quando N.I.N.A. ha il plugin
     dell'Adaptive Agent e il profilo un monitor di sicurezza; con la guida, il modello porta i valori del blocco che lavora
     sul Minix (tools/trigger-on-unsafe-del-minix.json, che sono anche quelli di serie del plugin), e `ninaRender` scrive il
-    «Trigger On Unsafe» negli inneschi del contenitore dell'oggetto. Senza guida no: «Recovery probe» la vuole collegata,
-    e senza N.I.N.A. segnalerebbe il blocco all'avvio (RecoveryProbe.Validate, nel sorgente del plugin). A ciclo e in serie. */
+    «Trigger On Unsafe» negli inneschi del contenitore delle riprese, quello delle condizioni di fine notte. Senza guida
+    no: il monitor del cielo giudica solo con la guida in corso (SafetyDecisionEngine, nel sorgente del plugin), e fino
+    al plugin 1.16 «Recovery probe» la voleva collegata, senza N.I.N.A. segnalava il blocco all'avvio
+    (RecoveryProbe.Validate). A ciclo e in serie. */
 const SICUREZZA_DELL_AGENTE={sonda:{TimeoutMinutes:12,MinIntervalMinutes:5},ricentra:{UnguidedMinutes:12}};
 function conLaSicurezza(r,o){
   if(!o||o.sicurezza!==true||!(r&&r.cap&&r.cap.guida)) return r;
@@ -11894,9 +11896,16 @@ function ninaRender(m){
 
   dso.Items=coll(T_ITEM,items);
   dso.Triggers=coll(T_TRIG);
-  /*  IL CIELO NON SICURO (6 dicembre 2026, `conLaSicurezza`): il «Trigger On Unsafe» di N.I.N.A., negli inneschi del
-      contenitore dell'oggetto e non della radice, cosi' se la notte finisce sotto le nubi la fine della sequenza parte lo
-      stesso. Prima dell'attesa del sereno «Recovery probe» dell'Adaptive Agent, che tiene viva la guida; dopo «Recenter if
+  /*  IL CIELO NON SICURO (6 dicembre 2026, `conLaSicurezza`): il «Trigger On Unsafe» di N.I.N.A., primo negli inneschi
+      del contenitore delle riprese, quello che porta le condizioni di fine notte («Ripeti fino a», «Ripeti mentre e'
+      sopra l'orizzonte»). E' la regola dell'Adaptive Agent (README del plugin, NOTE_CLAUDE §126): il trigger sta nel
+      contenitore della condizione di fine notte, come nella sequenza di NGC 7635 del Minix. Cosi' a fine notte sotto le
+      nubi la condizione interrompe il contenitore e con lui l'attesa del sereno, e la fine della sequenza parte. Nel
+      contenitore dell'oggetto, dove stava la prima sera, il contenitore delle riprese si chiude e il trigger riparte
+      un livello sopra: SequentialStrategy lo rilancia nel RunTriggersAfter del contenitore dell'oggetto, e WaitUntilSafe
+      non scade (sorgente N.I.N.A. develop, letto il 6 dicembre 2026). Primo, come nella sequenza del Minix dove gira
+      prima del flip: l'attesa del sereno viene prima di un autofocus o di un flip chiesti sotto le nubi.
+      Prima dell'attesa del sereno «Recovery probe» dell'Adaptive Agent, che tiene viva la guida; dopo «Recenter if
       needed», che ricentra solo se serve. Niente Park, Find Home o Stop Guiding. La forma e' quella del blocco che lavora
       sul Minix (tools/trigger-on-unsafe-del-minix.json), campo per campo: i due contenitori di contesto puntano alla
       lista delle aree della radice, che nasce per ultima, e il riferimento si scrive quando c'e' (`versoLeAree`). */
@@ -11921,7 +11930,7 @@ function ninaRender(m){
       Parent:ref(dopo),ErrorBehavior:0,Attempts:1}));
     dopo.Triggers=coll(T_TRIG); dopo.Parent=ref(contesto); dopo.ErrorBehavior=0; dopo.Attempts=1;
     t.AfterWaitForSafe=dopo;
-    t.IsExpanded=true; t.Parent=ref(dso);
+    t.IsExpanded=true; t.Parent=ref(imgC);
     const corr=seq(`${NN}.Container.SequentialContainer, ${NN}`);
     corr.Strategy=strat(); corr.Name=null; corr.Conditions=coll(T_COND); corr.IsExpanded=true; corr.Items=coll(T_ITEM);
     corr.Items.$values.push(ref(prima),seq(`${NN}.SequenceItem.SafetyMonitor.WaitUntilSafe, ${NN}`,
@@ -11932,7 +11941,7 @@ function ninaRender(m){
     ignoto.Items=aree(); ignoto.Triggers=coll(T_TRIG); ignoto.Parent=null; ignoto.ErrorBehavior=0; ignoto.Attempts=1;
     corr.Parent=ignoto; corr.ErrorBehavior=0; corr.Attempts=1;
     t.TriggerRunner=corr;
-    dso.Triggers.$values.push(t);
+    imgC.Triggers.$values.unshift(t);
   }
   dso.Parent=ref(tgtC);
   dso.ErrorBehavior=0; dso.Attempts=1;
