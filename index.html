@@ -2379,7 +2379,8 @@ function filtroDalNome(nome,filtri,posseduti,nomiRuota,ruota){
     null vuol dire «non si sa»: con «Usa questo banco» quella capacita' resta com'e'.
     Il ROTATORE MANUALE di N.I.N.A. non conta come rotatore: con lui la centratura chiede di girare a mano e la sequenza
     si ferma ad aspettare. Cupola, pannello per i flat, interruttori, meteo e sicurezza si dicono, ma la sequenza di AIS
-    non li comanda. Misurato sul MiniX (tools/profilo-nina-minix-2600mc.json): EFW, EAF, PHD2, rotatore manuale,
+    non li comanda (dal 6 dicembre il monitor di sicurezza si', `sicurezzaDiNina`, e dal 7 il pannello, `flatDiNina`,
+    piu' sotto). Misurato sul MiniX (tools/profilo-nina-minix-2600mc.json): EFW, EAF, PHD2, rotatore manuale,
     raffreddamento in 5 minuti e riscaldamento in 4 a 0 °C, camera e montatura collegate. */
 const NESSUN_APPARECCHIO=/^(no_?device|no_?guider|none|)$/i;
 const CONSIGLIO_SENZA_RUOTA='il profilo non ha una ruota. Se cambi i filtri a mano, in un cassetto, scegli in N.I.N.A. come '+
@@ -2440,6 +2441,33 @@ function sicurezzaDiNina(P,plugin){
   if(!m||NESSUN_APPARECCHIO.test(m)) return false;
   if(!Array.isArray(plugin)) return null;
   return plugin.some(n=>String(n==null?'':n).trim().toLowerCase()===PLUGIN_DELL_AGENTE.toLowerCase());
+}
+/*  I FLAT A FINE NOTTE, CHI HA IL PANNELLO (7 dicembre 2026, Alessandro: con l'RC8 il pannello automatico, e i flat della
+    sequenza di NGC 1514 a fine notte come riferimento, «ma solo se si ha il pannello»: se ci sono le condizioni fisiche si
+    mettono nella sequenza, altrimenti no, come per il cielo non sicuro). Servono un pannello nel profilo e, dal pannello
+    collegato (`/equipment/flatdevice/info`), la copertura che si apre e si chiude da sola e la luce comandata: un pannello
+    da appoggiare a mano, a fine notte, sul tubo non lo mette nessuno. `false` non c'e' o non basta, `null` il pannello
+    non e' collegato o non si e' letto; se no quello che serve ai tempi dei flat (`conIFlat`): l'intervallo della
+    luminosita', i filtri della ruota col tempo massimo dei loro flat (`FlatWizardFilterSettings`, per filtro) e i flat
+    addestrati del profilo (`TrainedFlatExposureSettings`: filtro per posizione, binning, guadagno, offset, luminosita',
+    tempo). Un filtro, un guadagno o un offset assenti valgono -1 e un binning assente 1×1, come in N.I.N.A.; un tempo a
+    zero e' un posto vuoto. Sorvegliato da tools/gate-flat-del-pannello.js. */
+function flatDiNina(P,pannello){
+  const F=P&&P.FlatDeviceSettings, quale=F&&F.Id!=null?String(F.Id).trim():'';
+  if(!quale||NESSUN_APPARECCHIO.test(quale)) return false;
+  if(!pannello||pannello.Connected!==true) return null;
+  if(pannello.SupportsOpenClose!==true||pannello.SupportsOnOff!==true) return false;
+  const num=v=>(typeof v==='number'&&isFinite(v))?v:null, o=(v,d)=>num(v)==null?d:v;
+  const min=num(pannello.MinBrightness), max=num(pannello.MaxBrightness);
+  if(min==null||max==null||!(max>min)) return false;
+  const lista=x=>Array.isArray(x)?x:(x&&Array.isArray(x.$values)?x.$values:[]);
+  const filtri=lista(P.FilterWheelSettings&&P.FilterWheelSettings.FilterWheelFilters).filter(f=>f&&f.Name!=null).map(f=>{
+    const t=num(f.FlatWizardFilterSettings&&f.FlatWizardFilterSettings.MaxFlatExposureTime);
+    return {nome:String(f.Name),pos:num(f.Position),tempoMassimo:t!=null&&t>0?t:null}; });
+  const addestrati=lista(F.TrainedFlatExposureSettings).filter(e=>e&&num(e.Time)!=null&&e.Time>0).map(e=>{
+    const b=e.Binning||{};
+    return {pos:o(e.Filter,-1),binX:o(b.X,1),binY:o(b.Y,1),gain:o(e.Gain,-1),offset:o(e.Offset,-1),luce:num(e.Brightness),tempo:e.Time}; });
+  return {luce:{min,max},filtri,addestrati};
 }
 /*  `dichiarati` ({posseduti, nomiRuota}) sono i filtri con cui si sceglie fra piu' candidati: la pagina passa quelli della
     postazione del profilo letto (`dichiaratiDelProfilo`); senza, quelli in uso. */
@@ -11598,9 +11626,48 @@ function conLaSicurezza(r,o){
   if(!o||o.sicurezza!==true||!(r&&r.cap&&r.cap.guida)) return r;
   return Object.assign({},r,{sicurezza:JSON.parse(JSON.stringify(SICUREZZA_DELL_AGENTE))});
 }
+/*  I FLAT A FINE NOTTE (7 dicembre 2026, `flatDiNina`). Chi chiama dice `flat` quando il profilo ha un pannello che apre,
+    chiude e accende da se'; con la ruota, non manuale, il modello porta un flat per filtro della notte, nell'ordine della
+    notte, e `ninaRender` li scrive dopo le riprese. Con la ruota manuale N.I.N.A. si fermerebbe a chiedere ogni filtro,
+    a fine notte; senza ruota non c'e' un filtro da mettere.
+    Il blocco e' «Luminosità Automatica Flat» di N.I.N.A.: tiene fisso il tempo, cerca la luminosita' dimezzando
+    l'intervallo del pannello e, trovata, la scrive nei flat addestrati del profilo; i flat addestrati non li legge
+    (`AddTrainedFlatExposureSetting`; sorgente 3.2 su GitHub e develop su Bitbucket, e NINA.Sequencer.dll 3.3.0.1070,
+    letti il 7 dicembre; il log del Minix della notte del 6: O a 128 troppo chiaro, a 64 troppo scuro, a 96 giusto).
+    Quindi un filtro senza flat addestrati non resta senza flat (Alessandro: «NINA dovrebbe ricrearli in automatico se
+    non ci sono»), e ad AIS serve solo il tempo. Lo prende dai flat addestrati del filtro, al binning delle pose e al loro
+    guadagno e offset, nell'ordine di ricerca di N.I.N.A. (`GetTrainedFlatExposureSetting`: guadagno e offset esatti,
+    poi offset -1, poi guadagno -1, poi tutti e due); se non ci sono, dal tempo massimo dei flat di quel filtro nel
+    profilo; se manca anche quello, `TEMPO_DEL_FLAT_DI_SERIE`, il valore di serie di N.I.N.A. per quel tempo
+    (`FlatWizardFilterSettings`). La luminosita' scritta e' quella addestrata, o la meta' dell'intervallo, da dove
+    N.I.N.A. comincia comunque a cercare. Il resto viene dalla sequenza di Alessandro (tools/flat-del-minix.json): 20 flat
+    per filtro, istogramma al 50% ± 10%, copertura che resta chiusa. Guadagno e offset sono quelli delle pose dello stesso
+    filtro, perche' i flat valgono per quelle. A ciclo e in serie. */
+const FLAT_DEL_PANNELLO={quanti:20,istogramma:0.5,tolleranza:0.1};
+const TEMPO_DEL_FLAT_DI_SERIE=30;
+function conIFlat(r,o){
+  const f=o&&o.flat;
+  if(!f||typeof f!=='object'||!f.luce||!(r&&r.cap&&r.cap.ruota)||o.ruotaManuale) return r;
+  const c=r.ciclo&&r.ciclo.ciclo?r.ciclo:null;
+  const bl=c?c.giri[0].blocchi:(r.blocchi||[]);
+  const bin=r.ottica&&r.ottica.bin?r.ottica.bin:1, {min,max}=f.luce;
+  /* un flat per filtro, col guadagno e l'offset del primo blocco di quel filtro */
+  const primi=new Map(); for(const b of bl) if(b&&b.filtro!=null&&!primi.has(b.filtro)) primi.set(b.filtro,b);
+  const filtri=[...primi.values()].map(b=>{
+    const fi=(f.filtri||[]).find(x=>x.nome===b.filtro), pos=fi&&fi.pos!=null?fi.pos:-1;
+    const voce=(g,of)=>(f.addestrati||[]).find(e=>e.pos===pos&&e.binX===bin&&e.binY===bin&&e.gain===g&&e.offset===of);
+    const a=voce(b.gain,b.offset)||voce(b.gain,-1)||voce(-1,b.offset)||voce(-1,-1);
+    const massimo=fi&&fi.tempoMassimo?fi.tempoMassimo:null;
+    return {filtro:b.filtro,sec:a?a.tempo:(massimo||TEMPO_DEL_FLAT_DI_SERIE),
+      luce:a&&a.luce!=null?Math.min(max,Math.max(min,a.luce)):Math.round((min+max)/2),
+      gain:b.gain,offset:b.offset,da:a?'addestrati':massimo?'filtro':'serie'};
+  });
+  if(!filtri.length) return r;
+  return Object.assign({},r,{flat:Object.assign({filtri,luce:{min,max},home:!!r.cap.home},FLAT_DEL_PANNELLO)});
+}
 function modelloDelCiclo(m,opts){
   const o=opts||{};
-  const rifinito=r=>conLaSicurezza(conAutofocusDelCambio(r,o),o);
+  const rifinito=r=>conIFlat(conLaSicurezza(conAutofocusDelCambio(r,o),o),o);
   if(o.esposizione==='serie') return rifinito(Object.assign({},m,{ciclo:{ciclo:false,perche:'serie'}}));
   if(o.ruotaManuale) return rifinito(Object.assign({},m,{ciclo:{ciclo:false,perche:'ruotaManuale'}}));
   const g=giriDellaNotte(m,{politica:o.politica});
@@ -11889,6 +11956,47 @@ function ninaRender(m){
   imgC.Triggers=coll(T_TRIG,[mf,...(afDellaNotte?autofocusDelGiro():[]),...(m.autofocusDelCambio?[autofocusDelCambio()]:[])]);
   imgC.Parent=ref(dso); imgC.ErrorBehavior=0; imgC.Attempts=1;
   items.push(imgC);
+  /*  I FLAT A FINE NOTTE (7 dicembre 2026, `conIFlat`): dopo le riprese, nel contenitore dell'oggetto, prima di «Salva
+      sequenza» e dell'area di fine (riscaldamento e spegnimenti): con la rotazione e il fuoco delle pose, e fuori dal
+      contenitore delle riprese, cosi' ne' le nubi ne' il «Trigger On Unsafe» li fermano, e partono sia allo scadere
+      dell'ora sia con l'oggetto sotto l'orizzonte. Con la home della montatura prima a casa, poi la copertura chiusa, poi
+      un «Luminosità Automatica Flat» per filtro. La forma e' quella della sequenza di Alessandro
+      (tools/flat-del-minix.json), campo per campo e nello stesso ordine, con tre differenze dichiarate in
+      tools/gate-flat-del-pannello.js: il nome inglese di N.I.N.A., come «Smart Exposure»; la luminosita' minima e massima
+      coi numeri del pannello nelle tre forme, dove il testimone ha le espressioni vuote (con l'espressione vuota N.I.N.A.
+      puo' usare un suo valore di serie, come per l'attesa dell'orizzonte); i contatori di N.I.N.A. a zero. */
+  if(m.flat){
+    const fl=m.flat, qui=()=>({Parent:ref(dso),ErrorBehavior:0,Attempts:1});
+    if(fl.home) items.push(seq(`${NN}.SequenceItem.Telescope.FindHome, ${NN}`,qui()));
+    items.push(seq(`${NN}.SequenceItem.FlatDevice.CloseCover, ${NN}`,qui()));
+    for(const f of fl.filtri){
+      const ab=seq(`${NN}.SequenceItem.FlatDevice.AutoBrightnessFlat, ${NN}`,{ErrorBehavior:0,Attempts:1,KeepPanelClosed:true,
+        HistogramTargetPercentage:fl.istogramma,HistogramTolerancePercentage:fl.tolleranza,
+        MinBrightnessExpression:expr(fl.luce.min),MaxBrightnessExpression:expr(fl.luce.max),
+        Strategy:strat(),Name:'Auto Brightness Flat',Conditions:coll(T_COND),IsExpanded:false});
+      const dentro=extra=>Object.assign({},extra||{},{Parent:ref(ab),ErrorBehavior:0,Attempts:1});
+      const pannello=(nome,extra)=>seq(`${NN}.SequenceItem.FlatDevice.${nome}, ${NN}`,dentro(extra));
+      const luce=pannello('SetBrightness',{BrightnessExpression:expr(f.luce)});
+      luce.Brightness=f.luce; luce.BrightnessDefinition=String(f.luce);
+      const serie=seq(`${NN}.Container.SequentialContainer, ${NN}`,{Strategy:strat(),Name:null});
+      serie.Conditions=coll(T_COND,[seq(`${NN}.Conditions.LoopCondition, ${NN}`,{CompletedIterations:0,
+        IterationsExpression:expr(fl.quanti),Parent:ref(serie),Iterations:fl.quanti,IterationsDefinition:String(fl.quanti)})]);
+      serie.IsExpanded=true;
+      serie.Items=coll(T_ITEM,[seq(`${NN}.SequenceItem.Imaging.TakeExposure, ${NN}`,{
+        Binning:seq(`${NC}.Model.Equipment.BinningMode, ${NC}`,{X:m.ottica.bin,Y:m.ottica.bin}),ImageType:'FLAT',ExposureCount:0,
+        ExposureTimeExpression:expr(f.sec),GainExpression:expr(f.gain),OffsetExpression:expr(f.offset),
+        Parent:ref(serie),ErrorBehavior:0,Attempts:1,ExposureTime:f.sec,Gain:f.gain,Offset:f.offset,
+        ExposureTimeDefinition:String(f.sec),GainDefinition:String(f.gain),OffsetDefinition:String(f.offset)})]);
+      serie.Triggers=coll(T_TRIG); Object.assign(serie,dentro());
+      ab.Items=coll(T_ITEM,[pannello('CloseCover'),pannello('ToggleLight',{OnOff:true}),
+        seq(`${NN}.SequenceItem.FilterWheel.SwitchFilter, ${NN}`,dentro({ComboBoxText:f.filtro})),
+        luce,serie,pannello('ToggleLight',{OnOff:false}),pannello('OpenCover')]);
+      ab.Triggers=coll(T_TRIG); ab.Parent=ref(dso);
+      ab.MinBrightness=fl.luce.min; ab.MaxBrightness=fl.luce.max;
+      ab.MinBrightnessDefinition=String(fl.luce.min); ab.MaxBrightnessDefinition=String(fl.luce.max);
+      items.push(ab);
+    }
+  }
   /*  col giro e con la cartella delle sequenze del profilo: «Salva sequenza» dopo i giri, cosi' la sera dopo si ricarica
       con i conti di N.I.N.A. — le pose per filtro del contenitore del bersaglio. Un percorso vuoto N.I.N.A. lo rifiuta. */
   if(ciclo&&ciclo.salva) items.push(seq(`${NN}.SequenceItem.Utility.SaveSequence, ${NN}`,
@@ -17966,13 +18074,26 @@ function sicurezzaDellAgente(P){
   }catch(e){}
   return null;
 }
+/*  i flat a fine notte (7 dicembre 2026, `flatDiNina`), con lo stesso criterio del cielo non sicuro: dal profilo appena
+    letto e dal pannello letto con lui; se il pannello non e' collegato, o non c'e' un profilo, dalla postazione in uso,
+    se no dall'ultimo profilo visto. Solo un oggetto mette i flat (`conIFlat`). */
+function flatDellaPostazione(P){
+  if(P){ const f=flatDiNina(P,PANNELLO_DI_NINA); if(f!==null) return f; }
+  const saputo=f=>f===false||!!(f&&typeof f==='object');
+  try{
+    const v=POSTAZIONI_SPENTE?null:leggiPostazioni(), pz=v&&v.uso&&v.voci[v.uso];
+    if(pz&&saputo(pz.flat)) return pz.flat;
+    if(NINA_ATTIVO&&saputo(NINA_ATTIVO.flat)) return NINA_ATTIVO.flat;
+  }catch(e){}
+  return null;
+}
 const conGiri=()=>!!(RXPLAN&&RXPLAN.pl&&RXPLAN.pl.mode!=='progetto'&&ESPOSIZIONE!=='serie'&&Object.assign({},CAP_DEF,NINACAP).ruota
   &&!ruotaManuale(null));
 function modelloPerNina(nt,sp,P,manuale){
   const ss=P&&P.SequenceSettings;
   return MOTORE.esporta.modelloDelCiclo(sequenceModel.apply(null,argomentiDellaNotte(nt,sp)),{politica:RXPLAN.pl.mode,esposizione:ESPOSIZIONE,
     ruotaManuale:manuale==null?ruotaManuale(P):!!manuale,senzaOffset:offsetDeiFiltri(P)!==true,sicurezza:sicurezzaDellAgente(P)===true,
-    orizzonte:orizzonteNoto(),cartellaSequenze:ss&&typeof ss.DefaultSequenceFolder==='string'?ss.DefaultSequenceFolder:null});
+    flat:flatDellaPostazione(P),orizzonte:orizzonteNoto(),cartellaSequenze:ss&&typeof ss.DefaultSequenceFolder==='string'?ss.DefaultSequenceFolder:null});
 }
 /*  Le Smart Exposure di un file di N.I.N.A., nell'ordine del Sequencer: quello che arriva, campo per campo. */
 function leSmartExposure(root){
@@ -18031,7 +18152,7 @@ function sequenzaPerNinaHtml(){
       Exposure che «Manda a N.I.N.A.» carica nel Sequencer${giri?', un giro con ogni filtro':''}</span>${righe}
     <div class="nsq-piede muted">${giri?'Un giro: '+integrazione+' di integrazione · la notte: ':integrazione+' di integrazione · '}${hm(sp.clockH)} di orologio con
       scarico e dithering${m.cap&&m.cap.raffredda?' · la camera raffredda a '+temperaturaDetta(+m.cap.tempC):''}${
-      m.sicurezza?' · col cielo non sicuro aspetta il sereno':''}.${altre}</div></div>`;
+      m.sicurezza?' · col cielo non sicuro aspetta il sereno':''}${m.flat?' · a fine notte i flat col pannello':''}.${altre}</div></div>`;
 }
 function oreScala(h,riquadri,scala,cifre){
   const t=fmt(h,cifre==null?1:cifre)+' h';
@@ -20393,11 +20514,14 @@ async function leggiBancoNina(){
       'Il banco resta quello che hai scelto qui.</span></div>');
     return;
   }
-  /* gli apparecchi collegati dicono quello che il profilo non sa (raffreddamento, home); non collegati, non rispondono */
+  /* gli apparecchi collegati dicono quello che il profilo non sa (raffreddamento, home; dal 7 dicembre 2026 il pannello
+     dei flat, `flatDiNina`); non collegati, non rispondono */
   let A=null;
   if(!r.ponte){
-    const [ic,im]=await Promise.all([ninaChiedi('/equipment/camera/info'),ninaChiedi('/equipment/mount/info')]);
+    const [ic,im,ip]=await Promise.all([ninaChiedi('/equipment/camera/info'),ninaChiedi('/equipment/mount/info'),
+      ninaChiedi('/equipment/flatdevice/info')]);
     A={camera:ic.ok?ic.dato:null,mount:im.ok?im.dato:null};
+    pannelloLetto(ip);
   }
   postazioneVista(r.dato);
   BANCO_NINA=bancoDaGrezzo({P:r.dato,H:h.ok?h.dato:null,A},!!r.ponte);
@@ -20610,11 +20734,11 @@ function postazioneDelBanco(b){
   const prima=v.uso&&v.voci[v.uso]?v.voci[v.uso].nome:null;
   if(prima) v.voci[v.uso].chiavi=fotoDellaPostazione();
   if(!v.voci[chi.id]){
-    v.voci[chi.id]=conLaSicurezzaDi({nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset},chi);
+    v.voci[chi.id]=conSicurezzaEPannelloDi({nome:chi.nome,chiavi:fotoDellaPostazione(),ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset},chi);
     v.uso=chi.id; scriviPostazioni(v); USO_ALL_APERTURA=chi.id; rigaDellaPostazione();
     return {nome:chi.nome,prima,nuova:true};
   }
-  conLaSicurezzaDi(Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset}),chi);
+  conSicurezzaEPannelloDi(Object.assign(v.voci[chi.id],{nome:chi.nome,ruota:chi.ruota,manuale:chi.manuale,offset:chi.offset}),chi);
   v.uso=chi.id; scriviPostazioni(v); scriviLaPostazione(v.voci[chi.id].chiavi);
   const scelte=b.filtri.map((f,i)=>f.via==='a_mano'?{i,voce:f.voce}:null).filter(Boolean);
   try{ sessionStorage.setItem(BANCO_DA_APPLICARE,JSON.stringify({grezzo:b.grezzo,scelte,nome:chi.nome,prima})); }catch(e){}
@@ -20872,10 +20996,22 @@ const profiloDelDato=P=>P&&P.Id?{id:String(P.Id),nome:String(P.Name||'senza nome
   offset:((P.FilterWheelSettings||{}).FilterWheelFilters||[]).some(f=>f&&isFinite(+f.FocusOffset)&&+f.FocusOffset!==0),
   /* il cielo non sicuro (6 dicembre 2026): il monitor di sicurezza nel profilo e il plugin dell'Adaptive Agent, con
      l'elenco dei plugin letto insieme al profilo (`PLUGIN_DI_NINA`); `null` l'elenco non si e' letto */
-  sicurezza:sicurezzaDiNina(P,PLUGIN_DI_NINA)}:null;
+  sicurezza:sicurezzaDiNina(P,PLUGIN_DI_NINA),
+  /* i flat a fine notte (7 dicembre 2026): il pannello nel profilo e quello collegato, letto insieme al profilo
+     (`PANNELLO_DI_NINA`); `null` il pannello non e' collegato o non si e' letto */
+  flat:flatDiNina(P,PANNELLO_DI_NINA)}:null;
 /*  i plugin installati in N.I.N.A., letti con il profilo (`/application/plugins`): l'ultimo elenco letto, o null */
 let PLUGIN_DI_NINA=null;
 const pluginLetti=r=>{ PLUGIN_DI_NINA=r&&r.ok&&Array.isArray(r.dato)?r.dato.map(String):null; return PLUGIN_DI_NINA; };
+/*  il pannello dei flat collegato (7 dicembre 2026, `flatDiNina`): l'ultimo `/equipment/flatdevice/info` letto col
+    profilo, o null. Nel pannello del Ponte non si chiede, se il Ponte non lo dichiara, come l'elenco dei plugin */
+let PANNELLO_DI_NINA=null;
+const pannelloLetto=r=>{ PANNELLO_DI_NINA=r&&r.ok&&r.dato&&typeof r.dato==='object'?r.dato:null; return PANNELLO_DI_NINA; };
+async function chiediIlPannello(){
+  const ponte=await ponteDiNina();
+  if(ponte&&!ponte.vie.has('/equipment/flatdevice/info')) return {ok:false,motivo:'nel pannello del Ponte'};
+  return ninaChiedi('/equipment/flatdevice/info');
+}
 /* nel pannello del Ponte l'elenco non si chiede, se il Ponte non lo dichiara: li' alla rete non va niente che il Ponte non
    dichiari (tools/gate-ospite-del-ponte.js), e resta «non si sa» */
 async function chiediIPlugin(){
@@ -20883,8 +21019,10 @@ async function chiediIPlugin(){
   if(ponte&&!ponte.vie.has('/application/plugins')) return {ok:false,motivo:'nel pannello del Ponte'};
   return ninaChiedi('/application/plugins');
 }
-/* nella postazione la sicurezza si scrive solo quando si sa: un elenco dei plugin che non risponde non la cancella */
-const conLaSicurezzaDi=(voce,a)=>{ if(typeof a.sicurezza==='boolean') voce.sicurezza=a.sicurezza; return voce; };
+/* nella postazione la sicurezza e il pannello dei flat si scrivono solo quando si sanno: un elenco dei plugin che non
+   risponde, o un pannello non collegato, non li cancellano */
+const conSicurezzaEPannelloDi=(voce,a)=>{ if(typeof a.sicurezza==='boolean') voce.sicurezza=a.sicurezza;
+  if(a.flat===false||(a.flat&&typeof a.flat==='object')) voce.flat=a.flat; return voce; };
 let NINA_ATTIVO=null, USO_ALL_APERTURA=null, ULTIMO_CONTROLLO=0;
 function postazioneVista(P){
   if(POSTAZIONI_SPENTE) return;
@@ -20893,11 +21031,11 @@ function postazioneVista(P){
   const v=leggiPostazioni();
   if(!v){
     const nuova={versione:VERSIONE_DELLA_POSTAZIONE,uso:a.id,voci:{}};
-    nuova.voci[a.id]=conLaSicurezzaDi({nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale,offset:a.offset},a);
+    nuova.voci[a.id]=conSicurezzaEPannelloDi({nome:a.nome,chiavi:fotoDellaPostazione(),ruota:a.ruota,manuale:a.manuale,offset:a.offset},a);
     scriviPostazioni(nuova); USO_ALL_APERTURA=a.id;
     toast('Le dichiarazioni di adesso sono la postazione del profilo «'+a.nome+'» di N.I.N.A.: ogni profilo avrà la sua.');
   } else if(v.voci[a.id]){ v.voci[a.id].nome=a.nome; v.voci[a.id].ruota=a.ruota; v.voci[a.id].manuale=a.manuale; v.voci[a.id].offset=a.offset;
-    conLaSicurezzaDi(v.voci[a.id],a); scriviPostazioni(v); }
+    conSicurezzaEPannelloDi(v.voci[a.id],a); scriviPostazioni(v); }
   rigaDellaPostazione();
   apriLaLinea();
 }
@@ -20916,7 +21054,7 @@ function passaAllaPostazione(id){
   let nuova=false;
   if(!v.voci[id]){
     if(!NINA_ATTIVO||NINA_ATTIVO.id!==id) return;
-    v.voci[id]=conLaSicurezzaDi({nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale,offset:NINA_ATTIVO.offset},NINA_ATTIVO); nuova=true;
+    v.voci[id]=conSicurezzaEPannelloDi({nome:NINA_ATTIVO.nome,chiavi:fotoDellaPostazione(),ruota:NINA_ATTIVO.ruota,manuale:NINA_ATTIVO.manuale,offset:NINA_ATTIVO.offset},NINA_ATTIVO); nuova=true;
   }
   v.uso=id; scriviPostazioni(v); scriviLaPostazione(v.voci[id].chiavi);
   try{ sessionStorage.setItem('ap_postazione_locale',JSON.stringify({nome:v.voci[id].nome,nuova})); }catch(e){}
@@ -21134,8 +21272,8 @@ async function mandaANina(notte){
       '<br><span class="small muted">Nel frattempo il tasto verde qui accanto scarica lo stesso identico file.</span></div>');
     return;
   }
-  const [prof,plug]=await Promise.all([ninaChiedi('/profile/show?active=true'),chiediIPlugin()]);
-  pluginLetti(plug);
+  const [prof,plug,pan]=await Promise.all([ninaChiedi('/profile/show?active=true'),chiediIPlugin(),chiediIlPannello()]);
+  pluginLetti(plug); pannelloLetto(pan);
   const P=prof.ok?prof.dato:null;
   if(P) postazioneVista(P);
 
@@ -21303,6 +21441,7 @@ function cartaDellInvio({nome,nt,modello,attivo,pz,altro,dalPonte,manuale,P}){
     ${cambiDiFiltroDetti(modello,nt,!!manuale)}
     ${avvisiDelGiro(modello,P)}
     ${fraseDellaSicurezza(modello)}
+    ${fraseDeiFlat(modello)}
     ${altro?`<div class="warnbox" style="margin-top:6px">In N.I.N.A. adesso è attivo un altro profilo. Se la stai preparando
       per un'altra sessione va bene: quando la esegui, attiva in N.I.N.A. il profilo <b>«${esc(pz.nome)}»</b>, perché i nomi
       dei filtri sono quelli della sua ruota. Il confronto qui sotto è col profilo attivo adesso.</div>`:''}
@@ -21329,6 +21468,12 @@ function fraseDellaSicurezza(m){
   if(!(m&&m.sicurezza)) return '';
   return `<div class="small" data-sicurezza style="margin-top:4px">Col cielo non sicuro N.I.N.A. aspetta il sereno:
     l’Adaptive Agent tiene viva la guida e ricentra se serve.</div>`;
+}
+/*  i flat a fine notte (7 dicembre 2026, `conIFlat`): una riga, solo quando ci sono */
+function fraseDeiFlat(m){
+  if(!(m&&m.flat)) return '';
+  return `<div class="small" data-flat style="margin-top:4px">A fine notte i flat col pannello:
+    ${esc(m.flat.filtri.map(f=>f.filtro).join(', '))}.</div>`;
 }
 function avvisiDelGiro(m,P){
   const c=m&&m.ciclo&&m.ciclo.ciclo?m.ciclo:null;
